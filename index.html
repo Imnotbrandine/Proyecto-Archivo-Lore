@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Archivo — Lore Sci-Fi</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<aside id="side">
+  <header>
+    <h1><span id="app-title" class="app-title" role="button" tabindex="0" title="Haz clic para cambiar el nombre">Archivo</span><span id="app-version" class="phase-tag">v.2.8</span></h1>
+    <input id="q" type="search" placeholder="Buscar fichas o alias" aria-label="Buscar fichas">
+    <div class="filter-row">
+      <select id="tf" aria-label="Filtrar por tipo"></select>
+      <button type="button" class="ghost" id="manage-types" title="Crear, editar y ordenar tipos de ficha">Tipos</button>
+    </div>
+    <div class="row">
+      <button id="new" title="Crear una ficha nueva">+ Ficha</button>
+      <button class="ghost" id="newf" title="Crear una carpeta nueva">+ Carpeta</button>
+      <button class="ghost" id="newt" title="Crear una línea temporal">+ Línea</button>
+    </div>
+  </header>
+
+  <ul id="list" aria-label="Lista de fichas y carpetas"></ul>
+
+  <footer>
+    <div class="foot-btns">
+      <button class="ghost" id="exp">Exportar</button>
+      <button class="ghost" id="imp">Importar</button>
+      <button class="ghost" id="imgs-btn" title="Gestionar carpeta media/ y archivos multimedia">Media</button>
+      <input id="file" type="file" accept=".zip,.json,application/zip,application/json" hidden>
+    </div>
+    <div id="status" class="status" role="status">
+      <span class="dot"></span><span id="status-txt">Cargando almacén local…</span>
+    </div>
+  </footer>
+</aside>
+
+<main id="main">
+  <div class="main-topbar">
+    <nav class="tabs" aria-label="Secciones principales">
+      <span class="ind"></span>
+      <button id="t1" class="on"><svg class="tab-ic" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M6 19h13"/></svg><span>Fichas</span></button>
+      <button id="t2"><svg class="tab-ic" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="12" r="2"/><path d="M8 5v5M16 14v5"/></svg><span>Cronología</span></button>
+      <button id="t3"><svg class="tab-ic" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.3 10.9 15.7 7.1M8.3 13.1l7.4 3.8"/></svg><span>Grafo</span></button>
+      <button id="t4"><svg class="tab-ic" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/></svg><span>Árbol de relaciones</span></button>
+      <button id="t5"><svg class="tab-ic" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20Z"/><path d="M9 4v13.5M15 6.5V20"/></svg><span>Mapas</span></button>
+    </nav>
+    <div class="topbar-actions">
+      <button type="button" class="ghost topbar-search-btn" id="global-search-btn" title="Buscador global [Ctrl+K]" aria-label="Abrir buscador global">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <span>Buscar</span>
+        <kbd>Ctrl+K</kbd>
+      </button>
+      <button type="button" class="ghost theme-toggle-btn" id="theme-toggle" title="Alternar entre estilo Editorial Dorado y Cósmico Violeta" aria-label="Cambiar estilo visual">
+        <span class="theme-dot" aria-hidden="true"></span>
+        <span id="theme-toggle-lbl">Editorial Dorado</span>
+      </button>
+      <button type="button" class="ghost focus-toggle-btn" id="focus-toggle" title="Modo foco: ocultar o mostrar barra lateral [Ctrl+\]" aria-label="Alternar modo foco" aria-pressed="false">
+        <svg class="eye-open" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+        <svg class="eye-closed" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-6.5 0-10-7-10-7a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M2 2l20 20"/></svg>
+      </button>
+    </div>
+  </div>
+  <section id="view"></section>
+</main>
+
+<div id="wiki-tip" class="wiki-tip" role="tooltip" aria-hidden="true"></div>
+<div id="ac-pop" class="ac-pop" role="listbox" aria-label="Sugerencias de enlaces"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="js/types.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/images.js"></script>
+<script src="js/media.js"></script>
+<script src="js/state.js"></script>
+<script src="js/wiki.js"></script>
+<script src="js/sidebar.js"></script>
+<script src="js/entries.js"></script>
+<script src="js/timeline.js"></script>
+<script src="js/graph.js"></script>
+<script src="js/tree.js"></script>
+<script src="js/maps-gl.js"></script>
+<script src="js/maps.js"></script>
+<script src="js/types-manager.js"></script>
+<script src="js/global-search.js"></script>
+<script src="js/pdf-export.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

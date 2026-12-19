@@ -1,2 +1,120 @@
-# Proyecto-Archivo-Lore
-Herramienta para creación de Lore
+# Archivo — Wiki local de lore [v.2.8]
+
+Aplicación 100 % local de worldbuilding de ciencia ficción [fichas, enlaces `[[Nombre]]`, cronología interactiva, grafo, árbol de relaciones y gestor de imágenes] sin servidor, sin frameworks ni dependencias externas.
+
+## Estructura
+
+- `index.html`: esqueleto HTML y carga ordenada de `styles.css` y scripts clásicos en `js/`.
+- `styles.css`: hojas de estilo completas [tema, barra lateral, fichas, enlaces wiki, árbol, gestor de tipos, cronología, grafo, visor ampliado y panel de imágenes].
+- `js/types.js`: tipos por defecto, colores, relaciones, biblioteca de iconos SVG/emoji, utilidades de contraste WCAG y saneado de SVG.
+- `js/storage.js`: IndexedDB v2 [almacenes `state` e `images`] con respaldo en `localStorage`, control de cuota, barra de estado y notificaciones `toast`.
+- `media/`: carpeta versionada para todos los recursos multimedia del proyecto [`images/`, `videos/`, `audio/`, `models/`], preparada para Git LFS mediante `.gitattributes`.
+- `js/media.js`: capa `MediaStore` para trabajar con la carpeta `media/` [rutas relativas, vinculación directa con File System Access API, respaldo IndexedDB v3, migración IndexedDB → `media/`] y visor 3D WebGL 2 nativo para `.glb` y `.obj`.
+- `js/images.js`: capa `ImageStore` [deduplicación por SHA-256 con alternativa `cyrb53`, WebP 0,82, GIF animado sin recodificar, caché LRU de 300 ObjectURLs, hidratación diferida con `IntersectionObserver`, exportación/importación `.zip` nativa, migración de base64 y GC], visor ampliado [lightbox] y modal `askText`.
+- `js/state.js`: normalización y estado global [`db`, `cur`, `curTl`, `tlTv`, `treeUndo`, `netVt`, `G`, `acState`], validación de referencias de imagen y orden unificado.
+- `js/wiki.js`: motor de enlaces `[[Nombre]]`, menciones automáticas, backlinks, tooltips, modal de ficha pendiente y autocompletado.
+- `js/sidebar.js`: navegación entre pestañas [`moveInd`, `markTab`, `go`], renderizado de la barra lateral y borrado con confirmación.
+- `js/entries.js`: vista de lectura wiki, visor ampliado, conexiones/backlinks y editor modular con drag & drop, pegado desde portapapeles y reordenado en galería.
+- `js/timeline.js`: cronología interactiva, miniaturas por caché sin base64 en el SVG, popover, lista lateral y deshacer.
+- `js/graph.js`: grafo interactivo unificado desde 4 fuentes, físicas de cuerda, onda de clic, búsqueda y panel lateral.
+- `js/tree.js`: lienzo de relaciones, esquemas independientes, avatares hidratados, arrastrar desde barra lateral, inspector, filtros, zoom y creación/renombrado sin `prompt`.
+- `js/maps-gl.js`: motor WebGL 2 nativo [sin librerías externas] con shaders GLSL ES 3.00 para nebulosas volumétricas, campo estelar 3D, esferas planetarias/estelares raytrazadas por píxel, globo planetario 3D con relieve normal-mapped, atmósfera Fresnel, nubes y anillos, y maqueta arquitectónica 3D de ciudad.
+- `js/maps.js`: orquestación del visor y editor de mapas multiescala, capa HUD 2D nítida, proyección esférica 3D/2D sincronizada, transición continua de zoom infinito, pines vinculados a fichas e imagen base vía `ImageStore`.
+- `js/types-manager.js`: gestor modal de tipos personalizados [iconos, emojis, SVG, contraste y plantillas de bloques por tipo].
+- `js/global-search.js`: buscador global y paleta de comandos [`Ctrl+K`] sobre fichas, cronología, árbol de relaciones y mapas 2D/3D.
+- `js/pdf-export.js`: exportador de Códice maquetado a PDF / HTML imprimible [alcance, 3 modos de orden, estilo oscuro o claro y apéndice cronológico].
+- `js/main.js`: orquestación, pestañas, pantalla dividida, exportación en 3 modos, importación `.zip`/`.json`, migración al arranque, panel «Imágenes» y atajos.
+
+## Historial de cambios
+
+### v.2.8
+- **Arquitectura preparada para repositorio GitHub y carpeta `media/`**: subcarpetas organizadas `media/images/`, `media/videos/`, `media/audio/` y `media/models/` con `.gitkeep`, más `.gitignore` y `.gitattributes` [Git LFS para binarios pesados].
+- **Soporte nativo de multimedia completa en fichas**: nuevos bloques **Vídeo** [MP4/WebM/OGV/MOV], **Audio** [MP3/WAV/OGG/M4A/FLAC] y **Modelo 3D** [.GLB / .OBJ con visor interactivo WebGL 2 nativo de órbita 360°, zoom, autorrotación y vista de malla, sin librerías externas].
+- **Rutas relativas `media/...` y vinculación directa de carpeta**: todas las portadas, bloques, galerías, cronologías y mapas aceptan rutas relativas `media/...`. Desde el nuevo botón **Media** [pie de barra lateral] puedes vincular tu carpeta `Proyecto-Archivo-Lore` o `media/` para que las subidas se escriban directamente en disco en la subcarpeta correspondiente, migrar imágenes de IndexedDB a `media/` en un clic y guardar `datos.json` en la raíz del repositorio.
+- **Compatibilidad total sin romper nada anterior**: si no vinculas la carpeta, las subidas siguen funcionando con respaldo automático en IndexedDB v3 [almacenes `images` y `media`], y la exportación/importación `.zip` empaqueta y restaura la estructura `media/` junto con copias antiguas.
+
+### v.2.7.1
+- **Corrección de especificidad en la barra superior Editorial**: la regla del botón primario dorado pasa a `:where([data-theme="editorial"]) button` para no pisar las pestañas superiores ni los controles especializados; las pestañas inactivas se muestran limpias sobre fondo oscuro y la pestaña activa luce el degradado dorado vertical desde el filete inferior.
+- **Scrollbars oscuros estilizados**: barras de desplazamiento finas acordes al tema en toda la aplicación [barra lateral, fichas, paneles y modales].
+- **Coherencia tipográfica y contraste**: unificación serif en las negritas de la pantalla vacía [`.empty strong`] y mayor legibilidad en placeholders y el indicador `Ctrl+K`.
+
+### v.2.7
+- **Degradado dorado vertical en pestaña activa**: la barra superior en modo **Editorial Dorado** incorpora el resplandor vertical dorado desde el filete inferior de la pestaña activa.
+- **Modo foco [icono de ojo + `Ctrl+\`]**: oculta o muestra la barra lateral al instante para leer, editar o explorar mapas y grafos a pantalla completa.
+- **Buscador global [`Ctrl+K`]**: paleta flotante con filtros por módulo [`Todo`, `Fichas`, `Cronología`, `Árbol`, `Mapas`], salto directo a eventos, tarjetas del árbol y pines 2D/3D, `Mayús+Enter` para abrir fichas en edición y acciones rápidas.
+- **Plantillas por tipo de ficha**: configurables desde el Gestor de Tipos [con botón «Cargar sugerida» para tipos base]; se aplican automáticamente al crear o cambiar de tipo una ficha vacía, y pueden insertarse manualmente con «+ Aplicar plantilla del tipo».
+- **Pestañas y pantalla dividida también en modo lectura**: el espacio multipanel funciona tanto en lectura como en edición, con estado independiente por ficha para leer dos fichas lado a lado o leer en un panel mientras editas en el otro.
+- **Exportador de Códice maquetado a PDF**: accesible desde **Exportar** y `Ctrl+K`; permite elegir alcance [proyecto completo, carpeta o ficha actual], orden [mismo orden que la barra lateral por capítulos, agrupado por tipo o cronológico], estilo [Editorial oscuro o Editorial claro imprimible], salto de página por ficha, portada/índice, conexiones y apéndice cronológico.
+
+### v.2.6
+- **Lectura por defecto y accesos rápidos junto al título**: clicar cualquier ficha en la barra lateral la abre en modo visualización; junto al título aparecen al instante los botones **Editar** [icono lápiz, atajo `E`], **Duplicar** [icono doble hoja], salto directo a **N Conexiones** y el interruptor **Menciones auto**, sin tener que bajar al final de la ficha.
+- **Barra superior arquitectónica con iconos**: las pestañas principales [`Fichas`, `Cronología`, `Grafo`, `Árbol de relaciones`, `Mapas`] incorporan iconos SVG nítidos; en modo **Editorial Dorado** adoptan una cabecera plana con filete inferior y subrayado deslizante dorado.
+- **Barra fija superior en el editor y atajos**: al editar una ficha aparece una barra fija arriba con **Ver ficha**, **Duplicar** y **Eliminar** para no tener que bajar por debajo de galerías largas; hacer doble clic sobre una ficha en la barra lateral abre directamente el editor.
+- **Índice rápido de secciones y ornamento editorial**: en fichas con 2 o más bloques con título se muestra un índice horizontal clickable para saltar a cada sección, y el separador dorado incorpora un remate central `◆`.
+
+### v.2.5
+- **Nueva estética Editorial Dorada + alternador en vivo para comparar estilos**: botón en la barra superior para cambiar al instante entre **Editorial Dorado** [carbón sepia, oro antiguo, marfil y tipografía serif de códice] y **Cósmico Violeta** [tema clásico de `v.2.4`], guardado en `db.settings.theme`.
+- **Portada degradada de fondo en fichas**: en modo Editorial, la imagen de portada de cada ficha ocupa la cabecera completa fundiéndose con un degradado oscuro hacia el texto, con marca superior en versalitas, año espaciado en dorado, título serif marfil, subtítulo dorado, separador fino dorado, crédito opcional de fondo [`e.imgCaption`] y todos los bloques adicionales [imágenes, galerías, citas y tablas] debajo.
+- **Editor interactivo de encuadre de portada**: vista previa en vivo dentro del editor de ficha con arrastre vertical directo, accesos rápidos [`Arriba`, `Centro`, `Abajo`], deslizador fino `0–100 %` [`e.imgPos`] y campo opcional de crédito de portada.
+- **Tarjetas editoriales en el Árbol de relaciones**: al activar el modo Editorial, las tarjetas del árbol adoptan la estética de códice con portada superior degradada [respetando el encuadre `imgPos` de la ficha], año y subtítulo dorados y tipografía serif; al cambiar al tema Cósmico recuperan el estilo clásico de `v.2.4`.
+
+### v.2.4
+- **Horneado de planeta en GPU a FBO 2048×1024 con mipmaps trilineales [fin definitivo del Z-fighting / popping al hacer zoom]**:
+  - La superficie del planeta [albedo + máscara oceánica, mapa de normales 3D en espacio objeto + emisión y capa de nubes] se hornea en GPU una sola vez por configuración y se muestrea con `textureLod` analítico y `LINEAR_MIPMAP_LINEAR` tanto en **3D Globo** como en **2D Cenital**.
+  - **Gradientes 3D libres de coordenadas**: sustituye la base tangente con salto de signo en `sp.z = 0` por diferencias centrales simétricas 3D proyectadas al plano tangente, eliminando cualquier costura o inversión de luz entre cara frontal y trasera tanto en Escala 2 como en las esferas 3D de Galaxia.
+  - **Rendimiento multiplicado**: al hacer zoom u orbitar un planeta ya no se recalculan octavas de ruido 3D por píxel, manteniendo 60+ fps constantes y evitando realocaciones innecesarias del lienzo al variar el porcentaje de zoom.
+
+### v.2.3
+- **Corrección de Z-fighting y carga mucho más rápida en Mapas WebGL 2**:
+  - Compilación diferida de shaders por escala [solo se compila el programa activo] y eliminación de texturas CPU innecesarias al generar pines.
+  - Ruido procedural *band-limited* adaptado al tamaño de píxel, normal mapping sin singularidad polar [base ortogonal Frisvad], anti-aliasing de silueta por píxel, `gl.clear` explícito, `preserveDrawingBuffer: false` con captura síncrona en transiciones y corrección del doble dibujado en anillos.
+- **8 tipos de planeta diferenciados**: Terrestre / Oceánico, Desierto / Dunas [patrón de dunas y cañones], Lava / Volcánico [fisuras de magma con emisión nocturna real], Gigante gaseoso [bandas turbulentas y gran tormenta ovalada], Gigante helado [bandas cobalto/turquesa y cirros], Helado / Glaciar, Mundo oceánico y Tóxico / Alienígena.
+- **Anillos planetarios 3D con sombras mutuas**: control directo en la barra superior de Planeta [`◎ Anillos 3D` y selector rápido de tipo], panel de generador [inclinación 3D, anchura, densidad y color] e inspector de pines en Galaxia. Los anillos proyectan sombra real sobre la superficie del planeta y reciben sombra geométrica del planeta.
+
+### v.2.2
+- **Salto a motor WebGL 2 nativo [sin dependencias externas]**: nuevo módulo `js/maps-gl.js` en GLSL ES 3.00 manteniendo respaldo automático en Canvas 2D.
+- **Planetas como esferas 3D reales en Escala 1 y Escala 2**:
+  - En **Galaxias · Sistemas**: cada planeta o sistema se renderiza como esfera 3D raytrazada por píxel [cero aristas *low poly*] con relieve, atmósfera, nubes, anillos opcionales o plasma estelar; si un pin tiene un planeta hijo vinculado, refleja su bioma, semilla, nubes y anillos.
+  - En **Planeta · Regiones**: en vista 3D se renderiza como un **globo planetario esférico real** con relieve *normal-mapped* por píxel, reflejo especular oceánico, terminador día/noche, dispersión atmosférica Fresnel, capa de nubes con sombras, anillos opcionales y rutas en arco de gran círculo; en **2D Cenital** se despliega exactamente el mismo terreno en mapa cartográfico plano de alta nitidez.
+- **Ciudad arquitectónica 3D en GPU**: edificios escalonados [podio, cuerpo, corona y aguja], fachadas con ventanas iluminadas generadas por píxel, oclusión ambiental en la base, río reflectante animado, muralla 3D con torreones y niebla atmosférica.
+- **Controles nuevos en el generador planetario**: interruptor de nubes atmosféricas, interruptor de anillos planetarios y deslizador de intensidad de atmósfera Fresnel.
+
+### v.2.1
+- **Generador y visor de mapas 2D/3D multiescala [nueva pestaña «Mapas»]**: tres escalas anidadas de mayor a menor — **Galaxias · Sistemas** [espiral, barrada, anillo, cúmulo, estrellas, nebulosas, altura Z con líneas al plano], **Planeta · Regiones** [terreno procedural por ruido FBM, 5 paletas de bioma, mapa cartográfico 2D y malla topográfica 3D en relieve] y **Terreno · Ciudad** [trazado radial, retícula u orgánico, río, muralla y edificios/bloques extruidos en 3D].
+- **Transición continua de zoom infinito**: girar la rueda acercando sobre un pin con submapa vinculado [o hacer doble clic] dispara una transición suave de zoom-in hacia la siguiente escala; alejar el zoom al máximo vuelve suavemente a la escala superior con migas de pan.
+- **Cámara 2D cenital ↔ 3D picada / frontal**: cambio animado desde la barra superior u órbita libre con clic derecho / Mayús + arrastrar.
+- **Integración completa con Archivo**: arrastrar fichas o carpetas desde la barra lateral directamente al mapa para crear pines vinculados, inspector lateral con altura Z, rutas, zonas/bloques 3D, imagen base opcional vía `ImageStore` [incluida en `.zip` y GC] y deshacer con `Ctrl+Z`.
+
+### v.2.0
+- **Almacenamiento separado de imágenes**: los binarios pasan al almacén `images` de IndexedDB v2 y el objeto `db` guarda únicamente referencias `img:<id>` [hash SHA-256 truncado a 32 caracteres hex] con deduplicación automática.
+- **Procesamiento y variantes**: genera `thumb` [320 px] y `med` [960 / 1200 / 1600 px] en WebP calidad 0,82 conservando transparencia y sin ampliar imágenes pequeñas; los GIF animados se conservan sin recodificar en `med`. Concurrencia máxima de 2 archivos con progreso en toast.
+- **Hidratación y rendimiento**: caché LRU de 300 ObjectURLs con revocación al expulsar, carga diferida con `IntersectionObserver` y actualización puntual de `<image>` en el SVG de cronología mediante `urlSync` sin redibujar el lienzo.
+- **Migración automática de v.1.9**: detecta cadenas `data:image/` al arrancar o al importar un `.json` antiguo y ofrece «Exportar copia y convertir», «Convertir» o «Ahora no» con barra de progreso idempotente.
+- **Exportar en 3 modos e importar `.zip`/`.json`**:
+  - Proyecto completo [`.zip`] generado sin librerías externas [modo *store* con CRC32]: `datos.json`, `manifest.json` y carpeta `imagenes/`.
+  - Solo datos [`.json` ligero] con aviso de que las imágenes no viajan en el archivo.
+  - JSON compatible con imágenes incrustadas y aviso si supera 50 MB estimados.
+  - Importación compatible con `.zip` [*store* y *deflate* vía `DecompressionStream`], `.json` de referencias [con marcador «Imagen no disponible» si falta alguna] y `.json` heredado en base64.
+- **Panel «Imágenes»**: estadísticas por variante, cuota del navegador [`navigator.storage.estimate`], interruptor «Conservar originales», selector de tamaño mediano, solicitud de `navigator.storage.persist` en la primera subida y limpieza manual «Quitar imágenes sin uso» [GC con confirmación].
+- **Carga masiva y visor ampliado**: arrastrar y soltar en portada y bloques de imagen/galería, pegar con `Ctrl+V`, reordenar miniaturas de galería con `←`/`→` sin recodificar y visor lightbox accesible por teclado.
+- **Arrastrar fichas al Árbol de relaciones**: al estar en la pestaña Árbol de relaciones, puedes arrastrar fichas [o carpetas completas] directamente desde la barra lateral al lienzo y se colocarán en la posición exacta donde las sueltes, manteniendo el resto de controles [selector `+ Desde ficha…`, reordenado en la barra lateral y deshacer con `Ctrl+Z`].
+- **Correcciones rápidas**: sustitución de `prompt` en `tree.js` por el modal reutilizable `askText`, referencias compartidas sin copia al crear ficha desde un evento, normalización estricta de campos de imagen, manejo de bloqueo de versión en IndexedDB y actualización de `APP_VERSION` a `v.2.0`.
+
+### v.1.9
+- El editor de contenido modular adopta un diseño limpio sin tarjetas ni recuadros permanentes alrededor de cada bloque, con herramientas discretas y barra inferior de inserción [texto, imagen, galería, cita y tabla].
+- Al añadir una imagen o galería se abre directamente el selector de archivos.
+- Los bloques de texto enriquecido reconocen menciones automáticas y enlaces explícitos `[[Nombre]]` preservando formato, se incluyen en backlinks y grafo, y se actualizan al renombrar fichas.
+
+### v.1.5
+- El antiguo árbol pasa a esquemas de relaciones independientes [migración automática desde `v.1.4`], con cuatro tiradores `+`, tipos de relación ampliados/personalizados, inspector lateral, búsqueda, filtros, selección múltiple, zoom, organización automática y deshacer.
+
+## Decisiones de diseño y compatibilidad
+
+1. **Scripts clásicos**: se mantienen `<script src="js/...">` en orden [sin `type="module"`] para abrir `index.html` directamente desde disco [`file://`] y en Electron.
+2. **Hash alternativo sin `crypto.subtle`**: si un entorno `file://` restringe `crypto.subtle`, `js/images.js` usa `cyrb53` con dos semillas más la longitud del archivo hasta completar 32 caracteres hex [suficiente para deduplicación local, con menor resistencia criptográfica a colisiones que SHA-256].
+3. **Importación segura de `.zip`**: antes de confirmar la sustitución del proyecto, `ImageStore.peekZip` lee solo `datos.json` para mostrar el resumen; si el usuario cancela, no se escribe ninguna imagen en IndexedDB.
+4. **Reordenado en galería**: se han añadido botones `←` y `→` por miniatura en edición para cambiar el orden de las referencias sin recodificar ni interferir con el arrastre de archivos externos.
+
+## Preparación para Electron [diseño futuro]
+
+Toda lectura y escritura de binarios de imagen pasa exclusivamente por `ImageStore` en `js/images.js`. Ningún otro módulo accede al almacén `images` de IndexedDB. Cuando la app se empaquete con Electron, bastará con añadir una implementación alternativa de `ImageStore` respaldada por una carpeta de proyecto [`datos.json` + `imagenes/`] mediante un puente seguro `preload` + IPC, sin tocar las vistas ni la lógica de negocio.

@@ -1,0 +1,13 @@
+# Archivos de sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+*.bak
+
+# Editores / IDEs
+.vscode/
+.idea/
+
+# Copias temporales locales
+archivo-lore-copia-*.json
