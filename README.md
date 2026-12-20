@@ -1,4 +1,4 @@
-# Archivo — Wiki local de lore [v.2.8]
+# Archivo — Wiki local de lore [v.2.9]
 
 Aplicación 100 % local de worldbuilding de ciencia ficción [fichas, enlaces `[[Nombre]]`, cronología interactiva, grafo, árbol de relaciones y gestor de imágenes] sin servidor, sin frameworks ni dependencias externas.
 
@@ -26,6 +26,14 @@ Aplicación 100 % local de worldbuilding de ciencia ficción [fichas, enlaces `[
 - `js/main.js`: orquestación, pestañas, pantalla dividida, exportación en 3 modos, importación `.zip`/`.json`, migración al arranque, panel «Imágenes» y atajos.
 
 ## Historial de cambios
+
+### v.2.9
+- **Arquitectura multiperfil en `profiles/` separando herramienta pública y mundos privados**:
+  - `.gitignore` ignora `profiles/*` salvo `!profiles/default/`, `!profiles/index.json` y `!profiles/index.js`. Así puedes subir la herramienta a GitHub con un perfil `default` de demostración mientras gestionas cuantos universos locales privados quieras.
+  - Cada perfil tiene su propia carpeta `profiles/<id>/media/` [`images/`, `videos/`, `audio/`, `models/`] y su clave aislada en IndexedDB [`profile:<id>`], manteniendo compatibilidad y migración automática de tu almacén previo `main` hacia un perfil local.
+- **Datos segmentados por archivos JSON dentro de cada perfil**: al sincronizar o exportar un perfil, sus datos se dividen limpiamente en `profiles/<id>/profile.json`, `data/meta.json`, un JSON independiente por categoría de ficha [`data/personajes.json`, `data/facciones.json`, `data/lugares.json`, `data/naves.json`, `data/tecnologias.json`, `data/especies.json`, `data/eventos.json`, `data/otros.json` y cualquier tipo personalizado], más `data/timelines.json`, `data/tree.json` y `data/maps.json`.
+- **Carga automática en GitHub Pages y doble clic en `file://`**: en GitHub Pages / `localhost` la app lee directamente los JSON segmentados mediante `fetch`; en apertura local sin servidor [`file://`] lee el espejo `bundle.js` autogenerado sin errores CORS. Admite apertura directa por URL con `?profile=<id>`.
+- **Gestor de Perfiles y auto-sincronización al disco**: selector rápido en la barra lateral y botón **Perfiles** para vincular tu repositorio local, auto-sincronizar cambios en disco, crear/duplicar/renombrar perfiles, elegir cuáles aparecen en `profiles/index.json` y exportar paquetes `.zip` segmentados.
 
 ### v.2.8
 - **Arquitectura preparada para repositorio GitHub y carpeta `media/`**: subcarpetas organizadas `media/images/`, `media/videos/`, `media/audio/` y `media/models/` con `.gitkeep`, más `.gitignore` y `.gitattributes` [Git LFS para binarios pesados].

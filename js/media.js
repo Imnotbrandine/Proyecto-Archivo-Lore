@@ -11,7 +11,7 @@
    ===================================================================== */
 (() => {
   const MEDIA_ID_RE = /^media:([0-9a-f]{16,64})$/i;
-  const MEDIA_PATH_RE = /^media\/[a-z0-9._\-\/ ]+$/i;
+  const MEDIA_PATH_RE = /^(?:media\/|profiles\/[a-z0-9_-]+\/media\/)[a-z0-9._\-\/ ]+$/i;
 
   const KIND_INFO = {
     image:   { subdir: "images", label: "Imágenes",   exts: new Set(["jpg", "jpeg", "png", "webp", "gif"]), accept: "image/jpeg,image/png,image/webp,image/gif" },
@@ -25,10 +25,17 @@
   const activeViewers = new Set();  // disposers de visores 3D montados
 
   // Estado de carpeta vinculada [File System Access API]
-  let projectRootHandle = null;     // si el usuario seleccionó la raíz Proyecto-Archivo-Lore/
-  let mediaDirHandle = null;        // handle de la carpeta media/
+  let projectRootHandle = null;     // raíz Proyecto-Archivo-Lore/
+  let mediaDirHandle = null;        // handle de profiles/<id>/media/ [o media/ directa]
+  let activeMediaProfileId = "default";
   let connectedLabel = "";
   const catalog = new Map();        // "media/images/foo.webp" -> { path, name, kind, ext, size, handle }
+
+  function resolveRelativeDiskPath(cleanPath) {
+    if (!cleanPath) return "";
+    if (cleanPath.startsWith("profiles/")) return cleanPath;
+    return `profiles/${activeMediaProfileId}/${cleanPath}`;
+  }
 
   /* ---------- Utilidades de rutas, MIME y hash ---------- */
   function cleanMediaPath(val) {
@@ -380,6 +387,36 @@
       return filtered.sort((a, b) => a.path.localeCompare(b.path, "es"));
     },
 
+    getActiveProfileId() {
+      return activeMediaProfileId;
+    },
+
+    async setActiveProfile(profileId, rootHandle = undefined) {
+      const cleanId = String(profileId || "default").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "") || "default";
+      activeMediaProfileId = cleanId;
+      if (rootHandle !== undefined) projectRootHandle = rootHandle;
+      // Limpia caché de objectURLs de rutas relativas del perfil anterior
+      for (const k of Array.from(urlCache.keys())) {
+        if (!k.startsWith("media:")) cacheEvict(k);
+      }
+      catalog.clear();
+      if (projectRootHandle) {
+        try {
+          const profilesDir = await projectRootHandle.getDirectoryHandle("profiles", { create: true });
+          const pDir = await profilesDir.getDirectoryHandle(cleanId, { create: true });
+          mediaDirHandle = await pDir.getDirectoryHandle("media", { create: true });
+          for (const sub of ["images", "videos", "audio", "models"]) {
+            await mediaDirHandle.getDirectoryHandle(sub, { create: true });
+          }
+          connectedLabel = `${projectRootHandle.name}/profiles/${cleanId}/media/`;
+          await MediaStore.rescanFolder();
+        } catch (e) {
+          mediaDirHandle = null;
+        }
+      }
+      return catalog.size;
+    },
+
     async connectFolder() {
       if (!MediaStore.isFolderApiSupported()) {
         showToast("Tu navegador no permite vincular carpetas; usa rutas media/ o abre en Chrome/Edge");
@@ -391,21 +428,23 @@
           projectRootHandle = null;
           mediaDirHandle = picked;
           connectedLabel = "media/";
+          for (const sub of ["images", "videos", "audio", "models"]) {
+            await mediaDirHandle.getDirectoryHandle(sub, { create: true });
+          }
+          await MediaStore.rescanFolder();
         } else {
           projectRootHandle = picked;
-          mediaDirHandle = await picked.getDirectoryHandle("media", { create: true });
-          connectedLabel = `${picked.name}/media/`;
+          if (typeof ProfileStore !== "undefined" && typeof ProfileStore.attachRepoRootHandle === "function") {
+            await ProfileStore.attachRepoRootHandle(picked, { silent: true });
+          } else {
+            await MediaStore.setActiveProfile(activeMediaProfileId, picked);
+          }
         }
-        // Asegura subcarpetas ordenadas
-        for (const sub of ["images", "videos", "audio", "models"]) {
-          await mediaDirHandle.getDirectoryHandle(sub, { create: true });
-        }
-        await MediaStore.rescanFolder();
         showToast(`Carpeta ${connectedLabel} vinculada [${catalog.size} archivo${catalog.size === 1 ? "" : "s"}]`);
         return true;
       } catch (err) {
         if (err && err.name !== "AbortError") {
-          showToast("No se pudo vincular la carpeta media/");
+          showToast("No se pudo vincular la carpeta del repositorio");
         }
         return false;
       }
@@ -418,12 +457,15 @@
       return catalog.size;
     },
 
-    disconnectFolder() {
+    disconnectFolder(silent = false) {
       projectRootHandle = null;
       mediaDirHandle = null;
       connectedLabel = "";
       catalog.clear();
-      showToast("Carpeta media/ desvinculada");
+      for (const k of Array.from(urlCache.keys())) {
+        if (!k.startsWith("media:")) cacheEvict(k);
+      }
+      if (!silent) showToast("Carpeta desvinculada");
     },
 
     async saveProjectJsonToRepo(targetDB) {
@@ -542,8 +584,8 @@
       if (p) {
         const cached = cacheGet(p);
         if (cached) return cached;
-        // Sin handle vinculado, la ruta relativa media/... funciona directo en file://, localhost y GitHub Pages
-        return mediaDirHandle && catalog.has(p) ? null : p;
+        if (mediaDirHandle && catalog.has(p)) return null;
+        return resolveRelativeDiskPath(p);
       }
       const mid = extractMediaId(ref);
       if (mid) return cacheGet(`media:${mid}`);
@@ -565,7 +607,7 @@
             } catch (e) {}
           }
         }
-        return p;
+        return resolveRelativeDiskPath(p);
       }
       const mid = extractMediaId(ref);
       if (mid) {
@@ -586,10 +628,17 @@
         if (mediaDirHandle && catalog.has(p)) {
           try { return await catalog.get(p).handle.getFile(); } catch (e) {}
         }
+        const profileUrl = resolveRelativeDiskPath(p);
         try {
-          const resp = await fetch(p);
+          const resp = await fetch(profileUrl);
           if (resp.ok) return await resp.blob();
         } catch (e) {}
+        if (profileUrl !== p) {
+          try {
+            const respLegacy = await fetch(p);
+            if (respLegacy.ok) return await respLegacy.blob();
+          } catch (e) {}
+        }
         return null;
       }
       const mid = extractMediaId(ref);
@@ -1410,7 +1459,7 @@ void main() {
               ${MediaStore.isFolderConnected() ? `
                 <button type="button" class="ghost" id="mh-rescan" style="padding:6px 11px;font-size:12px">Reescanear media/</button>
                 ${idbRefsCount > 0 ? `<button type="button" id="mh-migrate" style="padding:6px 12px;font-size:12px">Pasar IndexedDB → media/</button>` : ""}
-                ${MediaStore.hasProjectRoot() ? `<button type="button" class="ghost" id="mh-save-json" style="padding:6px 11px;font-size:12px">Guardar datos.json en repo</button>` : ""}
+                ${MediaStore.hasProjectRoot() ? `<button type="button" class="ghost" id="mh-save-json" style="padding:6px 11px;font-size:12px">Sincronizar perfil al disco</button>` : ""}
                 <button type="button" class="ghost danger-text" id="mh-unlink" style="padding:6px 11px;font-size:12px">Desvincular</button>
               ` : `
                 <button type="button" id="mh-connect"${MediaStore.isFolderApiSupported() ? "" : " disabled"}>Vincular carpeta del proyecto / media/</button>
@@ -1475,17 +1524,19 @@ void main() {
         draw();
       });
       bg.querySelector("#mh-unlink")?.addEventListener("click", () => {
-        MediaStore.disconnectFolder();
+        if (typeof ProfileStore !== "undefined" && ProfileStore.isRepoConnected()) ProfileStore.disconnectRepo();
+        else MediaStore.disconnectFolder();
         draw();
       });
       bg.querySelector("#mh-save-json")?.addEventListener("click", async () => {
-        await MediaStore.saveProjectJsonToRepo(db);
+        if (typeof ProfileStore !== "undefined") await ProfileStore.syncActiveToDisk({ notify: true });
+        else await MediaStore.saveProjectJsonToRepo(db);
       });
       bg.querySelector("#mh-migrate")?.addEventListener("click", async () => {
-        if (!confirm("¿Exportar las imágenes y archivos de IndexedDB a la carpeta media/ vinculada y actualizar todas las fichas para usar rutas relativas media/...?")) return;
+        if (!confirm("¿Exportar las imágenes y archivos de IndexedDB a la carpeta media/ del perfil activo y actualizar todas las fichas para usar rutas relativas media/...?")) return;
         const res = await MediaStore.migrateIdbToFolder(db, (d, tot) => showToast(`Migrando a media/ ${d}/${tot}…`));
         await scheduleSave(true);
-        if (MediaStore.hasProjectRoot()) await MediaStore.saveProjectJsonToRepo(db);
+        if (typeof ProfileStore !== "undefined" && ProfileStore.isRepoConnected()) await ProfileStore.syncActiveToDisk({ notify: false });
         render();
         showToast(`Migrados ${res.migrated} archivo${res.migrated === 1 ? "" : "s"} a media/${res.failed ? ` [${res.failed} fallidos]` : ""}`);
         draw();

@@ -1,0 +1,62 @@
+{
+  "boards": [
+    {
+      "id": "demo_board_1",
+      "name": "Relaciones de muestra",
+      "zoom": 1,
+      "nodes": [
+        {
+          "id": "tn_1",
+          "entryId": "demo_char_1",
+          "label": "Aurelio Vance",
+          "sub": "Archivista jefe",
+          "color": "#5b7cfa",
+          "x": 180,
+          "y": 140
+        },
+        {
+          "id": "tn_2",
+          "entryId": "demo_fac_1",
+          "label": "Orden del Meridiano",
+          "sub": "Cofradía",
+          "color": "#ef7b45",
+          "x": 490,
+          "y": 140
+        },
+        {
+          "id": "tn_3",
+          "entryId": "demo_loc_1",
+          "label": "Ciudadela Albor",
+          "sub": "Sede orbital",
+          "color": "#34b8a8",
+          "x": 490,
+          "y": 330
+        }
+      ],
+      "edges": [
+        {
+          "id": "te_1",
+          "from": "tn_1",
+          "to": "tn_2",
+          "fromPort": "right",
+          "toPort": "left",
+          "type": "sirve",
+          "label": "Sirve a"
+        },
+        {
+          "id": "te_2",
+          "from": "tn_2",
+          "to": "tn_3",
+          "fromPort": "bottom",
+          "toPort": "top",
+          "type": "controla",
+          "label": "Sede en"
+        }
+      ]
+    }
+  ],
+  "activeBoardId": "demo_board_1",
+  "customRelations": [],
+  "nodes": [],
+  "edges": []
+}

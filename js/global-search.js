@@ -49,6 +49,7 @@
     if (filter === "all") {
       const quickActs = [
         { id: "act-new",   title: "+ Nueva ficha",           sub: "Crear una ficha nueva y abrir el editor",  keys: "nueva crear ficha",      run: () => createEntry("") },
+        { id: "act-prof",  title: "Gestor de Perfiles [profiles/]", sub: "Cambiar perfil, vincular repo Git y ver archivos segmentados", keys: "perfiles profile proyecto git sincronizar github", run: () => { if (typeof openProfilesModal === "function") openProfilesModal(); } },
         { id: "act-media", title: "Centro Multimedia [media/]", sub: "Vincular carpeta media/, explorar o migrar archivos", keys: "media carpeta git videos audio modelos 3d", run: () => { if (typeof openMediaHubModal === "function") openMediaHubModal(); } },
         { id: "act-pdf",   title: "Exportar Códice a PDF",   sub: "Maquetar fichas y capítulos para PDF",     keys: "exportar pdf codice imprimir", run: () => { if (typeof openPdfExportModal === "function") openPdfExportModal(); } },
         { id: "act-focus", title: "Alternar Modo foco",      sub: "Ocultar o mostrar la barra lateral [Ctrl+\\]", keys: "modo foco pantalla completa", run: () => toggleFocusMode() },

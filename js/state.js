@@ -11,7 +11,8 @@ const emptyDB = () => ({
   relationColors: { ...DEFAULT_REL_COLORS },
   tree: { nodes: [], edges: [] },
   maps: { items: [], activeMapId: "" },
-  settings: { showAutoMentions: true, appTitle: "Archivo", keepOriginals: false, mediumPx: 1200, theme: "editorial", focusMode: false }
+  settings: { showAutoMentions: true, appTitle: "Archivo", keepOriginals: false, mediumPx: 1200, theme: "editorial", focusMode: false },
+  updatedAt: 0
 });
 
 const emptyTree = () => ({ nodes: [], edges: [], boards: [], activeBoardId: "", customRelations: [] });
@@ -449,6 +450,7 @@ const normalizeDB = raw => {
       });
     }
   });
+  safe.updatedAt = Number.isFinite(Number(safe.updatedAt)) && Number(safe.updatedAt) > 0 ? Math.round(Number(safe.updatedAt)) : 0;
   ensureOrders(safe);
   return safe;
 };

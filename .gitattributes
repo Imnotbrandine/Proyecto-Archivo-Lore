@@ -1,11 +1,21 @@
-# Normalización de saltos de línea para código fuente
+# Normalización de saltos de línea para código fuente y JSON segmentados
 *.html text eol=lf
 *.css text eol=lf
 *.js text eol=lf
 *.json text eol=lf
 *.md text eol=lf
 
-# Git LFS para archivos multimedia pesados dentro de media/
+# Git LFS para archivos multimedia pesados dentro de profiles/**/media/
+profiles/**/media/videos/** filter=lfs diff=lfs merge=lfs -text
+profiles/**/media/models/** filter=lfs diff=lfs merge=lfs -text
+profiles/**/media/audio/** filter=lfs diff=lfs merge=lfs -text
+profiles/**/media/images/*.png filter=lfs diff=lfs merge=lfs -text
+profiles/**/media/images/*.jpg filter=lfs diff=lfs merge=lfs -text
+profiles/**/media/images/*.jpeg filter=lfs diff=lfs merge=lfs -text
+profiles/**/media/images/*.webp filter=lfs diff=lfs merge=lfs -text
+profiles/**/media/images/*.gif filter=lfs diff=lfs merge=lfs -text
+
+# Compatibilidad con carpeta media/ en raíz
 media/videos/** filter=lfs diff=lfs merge=lfs -text
 media/models/** filter=lfs diff=lfs merge=lfs -text
 media/audio/** filter=lfs diff=lfs merge=lfs -text

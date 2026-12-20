@@ -1,0 +1,12 @@
+{
+  "version": "2.9",
+  "defaultProfile": "default",
+  "profiles": [
+    {
+      "id": "default",
+      "name": "Default [Demo]",
+      "description": "Perfil público de ejemplo incluido en el repositorio.",
+      "updatedAt": 1766165520000
+    }
+  ]
+}

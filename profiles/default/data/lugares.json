@@ -1,0 +1,21 @@
+[
+  {
+    "id": "demo_loc_1",
+    "name": "Ciudadela Albor",
+    "typeId": "lugar",
+    "type": "Lugar",
+    "year": 2185,
+    "tags": "capital, observatorio, ejemplo",
+    "aliases": "Albor",
+    "autoMention": true,
+    "body": "Observatorio orbital y biblioteca central de la [[Orden del Meridiano]]. Desde aquí se coordinan las expediciones cartográficas hacia el borde exterior.",
+    "folder": "f_guia",
+    "img": "",
+    "imgPos": 25,
+    "imgCaption": "",
+    "pinned": false,
+    "order": 30,
+    "rels": [],
+    "contentBlocks": []
+  }
+]

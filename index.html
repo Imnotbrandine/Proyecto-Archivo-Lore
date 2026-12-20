@@ -10,7 +10,11 @@
 
 <aside id="side">
   <header>
-    <h1><span id="app-title" class="app-title" role="button" tabindex="0" title="Haz clic para cambiar el nombre">Archivo</span><span id="app-version" class="phase-tag">v.2.8</span></h1>
+    <h1><span id="app-title" class="app-title" role="button" tabindex="0" title="Haz clic para cambiar el nombre">Archivo</span><span id="app-version" class="phase-tag">v.2.9</span></h1>
+    <div class="profile-bar">
+      <select id="profile-select" aria-label="Perfil activo" title="Cambiar de perfil"></select>
+      <button type="button" class="ghost" id="manage-profiles" title="Gestionar perfiles, sincronizar carpeta profiles/ y archivos segmentados">Perfiles</button>
+    </div>
     <input id="q" type="search" placeholder="Buscar fichas o alias" aria-label="Buscar fichas">
     <div class="filter-row">
       <select id="tf" aria-label="Filtrar por tipo"></select>
@@ -76,6 +80,7 @@
 <script src="js/images.js"></script>
 <script src="js/media.js"></script>
 <script src="js/state.js"></script>
+<script src="js/profiles.js"></script>
 <script src="js/wiki.js"></script>
 <script src="js/sidebar.js"></script>
 <script src="js/entries.js"></script>

@@ -1,0 +1,34 @@
+{
+  "formato": "archivo-lore-profile",
+  "version": "2.9",
+  "id": "default",
+  "name": "Default [Demo]",
+  "description": "Perfil público de ejemplo incluido en el repositorio.",
+  "updatedAt": 1766165520000,
+  "files": {
+    "meta": "data/meta.json",
+    "entries": [
+      {
+        "typeId": "personaje",
+        "label": "Personaje",
+        "file": "data/personajes.json",
+        "count": 1
+      },
+      {
+        "typeId": "faccion",
+        "label": "Facción",
+        "file": "data/facciones.json",
+        "count": 1
+      },
+      {
+        "typeId": "lugar",
+        "label": "Lugar",
+        "file": "data/lugares.json",
+        "count": 1
+      }
+    ],
+    "timelines": "data/timelines.json",
+    "tree": "data/tree.json",
+    "maps": "data/maps.json"
+  }
+}

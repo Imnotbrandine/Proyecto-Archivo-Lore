@@ -1,17 +1,35 @@
 /* =====================================================================
-   2. ALMACENAMIENTO LOCAL: INDEXEDDB v2 CON RESPALDO EN LOCALSTORAGE
-   Mantiene el almacén "state" previo y añade "images" para binarios.
+   2. ALMACENAMIENTO LOCAL: INDEXEDDB v3 MULTIPERFIL CON RESPALDO LS
+   Mantiene los almacenes "state", "images" y "media".
+   Cada perfil se guarda bajo su clave aislada "profile:<id>".
    ===================================================================== */
 const DB_NAME = "archivo-lore-v1-idb";
 const DB_VERSION = 3;
 const STORE_NAME = "state";
 const IMAGES_STORE_NAME = "images";
 const MEDIA_STORE_NAME = "media";
-const STATE_KEY = "main";
+const STATE_KEY = "main"; // Clave heredada de v.1.x–v.2.8 para migración automática
+const PROFILES_REG_KEY = "profiles:registry";
 const LS_FALLBACK_KEY = "archivo-lore-v1-fallback";
 
 let storageMode = "idb";
 let idbHandle = null;
+let activeStorageProfileId = "default";
+
+function setActiveStorageProfileId(id) {
+  const clean = String(id || "default").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "") || "default";
+  activeStorageProfileId = clean;
+  return clean;
+}
+
+function getActiveStorageProfileId() {
+  return activeStorageProfileId;
+}
+
+function profileStateKey(id) {
+  const clean = String(id || activeStorageProfileId || "default").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "") || "default";
+  return `profile:${clean}`;
+}
 
 function setStatus(text, saving = false) {
   const el = document.querySelector("#status");
@@ -28,7 +46,7 @@ function showToast(text) {
   el.textContent = text;
   el.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
 }
 
 function openIDB() {
@@ -60,30 +78,80 @@ function openIDB() {
   });
 }
 
-async function loadState() {
+async function initStorage() {
+  if (idbHandle && storageMode === "idb") return true;
   try {
     idbHandle = await openIDB();
-    const data = await new Promise((resolve, reject) => {
-      const tx = idbHandle.transaction(STORE_NAME, "readonly");
-      const req = tx.objectStore(STORE_NAME).get(STATE_KEY);
-      req.onsuccess = () => resolve(req.result || null);
-      req.onerror = () => reject(req.error);
-    });
     storageMode = "idb";
-    setStatus("Guardado local listo [IndexedDB]");
-    return data || emptyDB();
+    return true;
   } catch (err) {
     storageMode = "ls";
-    try {
-      const raw = localStorage.getItem(LS_FALLBACK_KEY);
-      setStatus("Sin IndexedDB no se pueden guardar imágenes", true);
-      showToast("Sin IndexedDB no se pueden guardar imágenes");
-      return raw ? JSON.parse(raw) : emptyDB();
-    } catch (e) {
-      setStatus("Sin almacenamiento persistente", true);
-      return emptyDB();
-    }
+    setStatus("Sin IndexedDB: modo respaldo ligero", true);
+    return false;
   }
+}
+
+async function idbStateGet(key) {
+  if (storageMode === "idb" && idbHandle) {
+    return new Promise(resolve => {
+      try {
+        const tx = idbHandle.transaction(STORE_NAME, "readonly");
+        const req = tx.objectStore(STORE_NAME).get(key);
+        req.onsuccess = () => resolve(req.result !== undefined ? req.result : null);
+        req.onerror = () => resolve(null);
+      } catch (e) {
+        resolve(null);
+      }
+    });
+  }
+  try {
+    const lsKey = key === STATE_KEY ? LS_FALLBACK_KEY : `${LS_FALLBACK_KEY}:${key}`;
+    const raw = localStorage.getItem(lsKey);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function idbStatePut(key, value) {
+  if (storageMode === "idb" && idbHandle) {
+    return new Promise((resolve, reject) => {
+      try {
+        const tx = idbHandle.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).put(value, key);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      } catch (e) {
+        reject(e);
+      }
+    });
+  }
+  const lsKey = key === STATE_KEY ? LS_FALLBACK_KEY : `${LS_FALLBACK_KEY}:${key}`;
+  localStorage.setItem(lsKey, JSON.stringify(value));
+}
+
+async function idbStateDelete(key) {
+  if (storageMode === "idb" && idbHandle) {
+    return new Promise(resolve => {
+      try {
+        const tx = idbHandle.transaction(STORE_NAME, "readwrite");
+        tx.objectStore(STORE_NAME).delete(key);
+        tx.oncomplete = resolve;
+        tx.onerror = () => resolve();
+      } catch (e) {
+        resolve();
+      }
+    });
+  }
+  try {
+    localStorage.removeItem(`${LS_FALLBACK_KEY}:${key}`);
+  } catch (e) {}
+}
+
+async function loadState(profileId = activeStorageProfileId) {
+  await initStorage();
+  const data = await idbStateGet(profileStateKey(profileId));
+  return data || null;
 }
 
 let saveTimer = null;
@@ -96,21 +164,19 @@ function scheduleSave(immediate = false) {
 
 async function persistNow() {
   try {
-    if (storageMode === "idb" && idbHandle) {
-      await new Promise((resolve, reject) => {
-        const tx = idbHandle.transaction(STORE_NAME, "readwrite");
-        tx.objectStore(STORE_NAME).put(db, STATE_KEY);
-        tx.oncomplete = resolve;
-        tx.onerror = () => reject(tx.error);
-      });
-      setStatus("Guardado en este equipo");
+    if (db && typeof db === "object") {
+      db.updatedAt = Date.now();
+    }
+    const pid = activeStorageProfileId;
+    await idbStatePut(profileStateKey(pid), db);
+    if (typeof ProfileStore !== "undefined" && typeof ProfileStore.onLocalPersisted === "function") {
+      ProfileStore.onLocalPersisted(pid, db);
     } else {
-      localStorage.setItem(LS_FALLBACK_KEY, JSON.stringify(db));
-      setStatus("Sin IndexedDB no se pueden guardar imágenes", true);
+      setStatus(`Guardado [${pid}]`);
     }
   } catch (err) {
     if (err && (err.name === "QuotaExceededError" || err.code === 22 || err.code === 1014)) {
-      setStatus("Sin espacio para imágenes: exporta una copia y libera espacio", true);
+      setStatus("Sin espacio local: vincula el repo o exporta una copia", true);
     } else {
       setStatus("Error al guardar: exporta tu copia", true);
     }

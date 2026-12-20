@@ -1,0 +1,34 @@
+[
+  {
+    "id": "demo_char_1",
+    "name": "Aurelio Vance",
+    "typeId": "personaje",
+    "type": "Personaje",
+    "year": 2412,
+    "tags": "cartógrafo, explorador, ejemplo",
+    "aliases": "El Cartógrafo, Vance",
+    "autoMention": true,
+    "body": "Archivista jefe al servicio de la [[Orden del Meridiano]]. Sus cuadernos describen las rutas estelares que parten desde [[Ciudadela Albor]] y sirven de ejemplo para mostrar cómo funcionan las menciones automáticas y los enlaces internos.",
+    "folder": "f_guia",
+    "img": "",
+    "imgPos": 25,
+    "imgCaption": "",
+    "pinned": false,
+    "order": 10,
+    "rels": [
+      {
+        "to": "Orden del Meridiano",
+        "label": "sirve"
+      }
+    ],
+    "contentBlocks": [
+      {
+        "id": "demo_blk_1",
+        "type": "quote",
+        "title": "Nota de archivo",
+        "text": "Crea tu propio perfil local desde el selector superior izquierdo para mantener tu lore privado fuera de Git, mientras este perfil default sirve como plantilla pública.",
+        "source": "Guía rápida de Archivo"
+      }
+    ]
+  }
+]

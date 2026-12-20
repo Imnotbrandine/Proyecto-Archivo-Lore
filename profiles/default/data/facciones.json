@@ -1,0 +1,41 @@
+[
+  {
+    "id": "demo_fac_1",
+    "name": "Orden del Meridiano",
+    "typeId": "faccion",
+    "type": "Facción",
+    "year": 2190,
+    "tags": "gremio, navegación, ejemplo",
+    "aliases": "El Meridiano",
+    "autoMention": true,
+    "body": "Cofradía dedicada a catalogar mundos, cronologías y linajes desde su sede en [[Ciudadela Albor]]. Entre sus miembros más conocidos figura Aurelio Vance.",
+    "folder": "f_guia",
+    "img": "",
+    "imgPos": 25,
+    "imgCaption": "",
+    "pinned": false,
+    "order": 20,
+    "rels": [],
+    "contentBlocks": [
+      {
+        "id": "demo_blk_2",
+        "type": "table",
+        "title": "Datos de muestra",
+        "rows": [
+          [
+            "Campo",
+            "Valor"
+          ],
+          [
+            "Sede",
+            "Ciudadela Albor"
+          ],
+          [
+            "Archivo segmentado",
+            "profiles/default/data/facciones.json"
+          ]
+        ]
+      }
+    ]
+  }
+]

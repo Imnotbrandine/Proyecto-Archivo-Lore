@@ -2,7 +2,7 @@
    10. ORQUESTACION, EVENTOS DE INTERFAZ, DRAG & DROP, EXPORT/IMPORT
        Y ARRANQUE DE LA APLICACION
    ===================================================================== */
-const APP_VERSION = "v.2.8";
+const APP_VERSION = "v.2.9";
 let editorTabs = [];
 let editorEditIds = new Set();
 let editorActiveId = null;
@@ -758,6 +758,10 @@ async function openExportModal() {
           <strong>Códice maquetado [.pdf / imprimible]</strong>
           <span>Elige alcance [ficha, carpeta o proyecto], orden [barra lateral, tipo o cronológico] y estilo claro u oscuro listo para guardar en PDF.</span>
         </button>
+        <button type="button" class="exp-opt" id="exp-profile-zip">
+          <strong>Carpeta de perfil segmentado [.zip para Git / profiles/]</strong>
+          <span>Exporta <code>profiles/&lt;id&gt;/data/</code> dividido por categorías [personajes, facciones, lugares…] + <code>bundle.js</code> + <code>media/</code> listo para tu repositorio.</span>
+        </button>
         <button type="button" class="exp-opt" id="exp-zip">
           <strong>Proyecto completo [.zip]</strong>
           <span>Incluye datos, manifiesto y todas las imágenes usadas sin recodificar.</span>
@@ -782,6 +786,19 @@ async function openExportModal() {
   bg.querySelector("#exp-pdf").onclick = () => {
     bg.remove();
     if (typeof openPdfExportModal === "function") openPdfExportModal();
+  };
+
+  bg.querySelector("#exp-profile-zip").onclick = async () => {
+    const pid = typeof ProfileStore !== "undefined" ? ProfileStore.getActiveProfileId() : "default";
+    showToast(`Empaquetando perfil segmentado «${pid}»…`);
+    try {
+      const blob = await ProfileStore.exportProfileZip(pid);
+      downloadBlob(blob, `profile-${pid}-${dateStr}.zip`);
+      showToast(`Perfil «${pid}» exportado con archivos segmentados`);
+      bg.remove();
+    } catch (e) {
+      showToast("No se pudo generar el .zip del perfil");
+    }
   };
 
   bg.querySelector("#exp-zip").onclick = async () => {
@@ -1083,8 +1100,41 @@ addEventListener("resize", () => {
 });
 
 
-/* Boton del gestor de tipos y alternador de tema */
+function onProfileSwitched(nextId) {
+  cur = db.entries[0]?.id || null;
+  curTl = db.timelines[0]?.id || null;
+  edit = false;
+  navHistory = [];
+  editorTabs = cur ? [cur] : [];
+  editorEditIds.clear();
+  editorActiveId = cur;
+  editorSplitMode = null;
+  editorPaneIds = [cur, null];
+  editorActivePane = 0;
+  tlTv = null;
+  tlPopId = null;
+  tlUndo = [];
+  netSel = null;
+  if (typeof stopMapLoops === "function") stopMapLoops();
+  applyTheme(db.settings.theme);
+  applyFocusMode(db.settings.focusMode);
+  refreshProfileSelect();
+  refreshTypeFilterSelect();
+  render();
+}
+
+/* Botones de perfiles, tipos, tema, foco y buscador */
 $("#manage-types").onclick = openTypesManagerModal;
+const manageProfilesBtn = $("#manage-profiles");
+if (manageProfilesBtn) manageProfilesBtn.onclick = () => { if (typeof openProfilesModal === "function") openProfilesModal(); };
+const profileSel = $("#profile-select");
+if (profileSel) {
+  profileSel.onchange = async ev => {
+    if (typeof ProfileStore !== "undefined") {
+      await ProfileStore.switchProfile(ev.target.value);
+    }
+  };
+}
 const themeBtn = $("#theme-toggle");
 if (themeBtn) themeBtn.onclick = toggleAppTheme;
 const focusBtn = $("#focus-toggle");
@@ -1094,13 +1144,15 @@ if (searchBtn) searchBtn.onclick = () => { if (typeof openGlobalSearchModal === 
 applyTheme("editorial");
 applyFocusMode(false);
 
-
-/* Arranque */
+/* Arranque multiperfil */
 refreshTypeFilterSelect();
-
-/* Arranque */
 (async () => {
-  db = normalizeDB(await loadState());
+  if (typeof ProfileStore !== "undefined") {
+    db = normalizeDB(await ProfileStore.init());
+    refreshProfileSelect();
+  } else {
+    db = normalizeDB(await loadState() || emptyDB());
+  }
   applyTheme(db.settings.theme);
   applyFocusMode(db.settings.focusMode);
   refreshTypeFilterSelect();

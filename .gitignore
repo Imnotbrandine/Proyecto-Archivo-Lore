@@ -11,3 +11,10 @@ desktop.ini
 
 # Copias temporales locales
 archivo-lore-copia-*.json
+
+# Perfiles locales privados: por defecto Git solo versiona profiles/default/
+# Si deseas publicar otro perfil en GitHub Pages, añade debajo: !profiles/tu-perfil/
+profiles/*
+!profiles/index.json
+!profiles/index.js
+!profiles/default/

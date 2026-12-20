@@ -1,0 +1,34 @@
+[
+  {
+    "id": "demo_tl_1",
+    "name": "Cronología de muestra",
+    "from": 2150,
+    "to": 2450,
+    "folder": "f_guia",
+    "order": 40,
+    "events": [
+      {
+        "id": "demo_ev_1",
+        "t": "p",
+        "a": 2185,
+        "b": 2185,
+        "title": "Fundación de Ciudadela Albor",
+        "desc": "Se erige el observatorio principal de la [[Orden del Meridiano]].",
+        "color": "#d2a84f",
+        "entryId": "demo_loc_1",
+        "img": ""
+      },
+      {
+        "id": "demo_ev_2",
+        "t": "p",
+        "a": 2412,
+        "b": 2412,
+        "title": "Expedición de Aurelio Vance",
+        "desc": "Comienza el gran catálogo del borde exterior.",
+        "color": "#5b7cfa",
+        "entryId": "demo_char_1",
+        "img": ""
+      }
+    ]
+  }
+]

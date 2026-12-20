@@ -927,15 +927,26 @@
       return raw;
     },
 
+    buildZip(entries) {
+      return buildStoreZip(entries);
+    },
+
     async peekZip(file) {
       const ab = await file.arrayBuffer();
       const map = await readZipEntries(ab);
       const dec = new TextDecoder("utf-8");
       const dataBytes = findZipEntry(map, "datos.json");
-      if (!dataBytes) throw new Error("El archivo ZIP no contiene datos.json");
-      const parsed = JSON.parse(dec.decode(dataBytes));
-      if (!parsed || !Array.isArray(parsed.entries)) throw new Error("datos.json inválido");
-      return { map, parsed, normalized: normalizeDB(parsed) };
+      if (dataBytes) {
+        const parsed = JSON.parse(dec.decode(dataBytes));
+        if (!parsed || !Array.isArray(parsed.entries)) throw new Error("datos.json inválido");
+        return { map, parsed, normalized: normalizeDB(parsed) };
+      }
+      // Soporte para ZIP de perfil segmentado [profile.json + data/*.json]
+      if (typeof ProfileStore !== "undefined" && typeof ProfileStore.parseSegmentedZipMap === "function") {
+        const seg = ProfileStore.parseSegmentedZipMap(map);
+        if (seg) return { map, parsed: seg.db, normalized: normalizeDB(seg.db), profileMeta: seg.manifest };
+      }
+      throw new Error("El archivo ZIP no contiene datos.json ni profile.json válido");
     },
 
     async importZip(file, preloaded = null) {
@@ -1053,12 +1064,30 @@
     return ioInstance;
   }
 
+  function attachLegacyMediaFallback(imgEl) {
+    if (!imgEl || imgEl.dataset.mediaFbBound === "1") return;
+    imgEl.dataset.mediaFbBound = "1";
+    imgEl.addEventListener("error", () => {
+      const ref = imgEl.dataset.img || "";
+      if (imgEl.dataset.legacyMediaTried !== "1" && /^media\//i.test(ref)) {
+        const curSrc = imgEl.getAttribute("src") || "";
+        if (curSrc.startsWith("profiles/")) {
+          imgEl.dataset.legacyMediaTried = "1";
+          imgEl.src = ref;
+          return;
+        }
+      }
+      markMissingImage(imgEl);
+    });
+  }
+
   function hydrateImages(container) {
     const root = container || document;
     const imgs = root.querySelectorAll("img[data-img]");
     if (!imgs.length) return;
     const io = getImageObserver();
     imgs.forEach(img => {
+      attachLegacyMediaFallback(img);
       const ref = img.dataset.img;
       const v = img.dataset.v || "med";
       const cached = ImageStore.urlSync(ref, v);
