@@ -1,17 +1,40 @@
 # Archivo — Wiki local de lore [v.2.9]
 
-Aplicación 100 % local de worldbuilding de ciencia ficción [fichas, enlaces `[[Nombre]]`, cronología interactiva, grafo, árbol de relaciones y gestor de imágenes] sin servidor, sin frameworks ni dependencias externas.
+Aplicación 100 % local de worldbuilding de ciencia ficción [fichas modulares con enlaces `[[Nombre]]`, cronología interactiva, grafo, árbol de relaciones, mapas 2D/3D, perfiles, imágenes y multimedia, buscador global y exportación a PDF] sin servidor, sin frameworks ni dependencias externas.
+
+## Cómo abrirlo
+
+- **Doble clic en `index.html`** [`file://`]: funciona sin servidor. Se recomienda un navegador basado en Chromium [Chrome, Edge, Brave]: es el único que ofrece la File System Access API para vincular carpetas y sincronizar perfiles con el disco. En Firefox o Safari la app funciona con IndexedDB y con exportación/importación `.zip`.
+- **Servidor local o GitHub Pages:** los perfiles se leen directamente de `profiles/<id>/data/*.json`. En `file://` se leen del espejo `bundle.js`. Apertura directa por URL con `?profile=<id>`.
+- **Mapas 3D** y **visor de modelos 3D:** necesitan WebGL 2 [los mapas tienen respaldo en Canvas 2D]. Los modelos de `media/models/` requieren vincular la carpeta o abrir la app en `localhost` / GitHub Pages.
+- **Electron:** aún no incluido [tarea `T-005` en `TODO.md`].
+
+## Verificación y trabajo con IA
+
+- **`node tools/check.js`** [Node 16 o superior, sin dependencias]: comprueba `index.html`, la sintaxis de `js/*.js`, las declaraciones globales duplicadas, que no queda ningún `prompt()` y que los scripts cargan en orden con un DOM simulado. `--deps` mide qué scripts necesita cada módulo al cargar. No prueba WebGL, interfaz ni rendimiento.
+- **`AGENTS.md`:** reglas de trabajo para cualquier agente de IA [Gemini, ChatGPT/Codex, Claude, Cursor…]: orden de carga, mapa de módulos, privacidad, verificaciones y trabajo con varios agentes.
+- **`TODO.md`:** tareas futuras, en curso y hechas. Solo el usuario decide las prioridades.
 
 ## Estructura
 
-- `index.html`: esqueleto HTML y carga ordenada de `styles.css` y scripts clásicos en `js/`.
-- `styles.css`: hojas de estilo completas [tema, barra lateral, fichas, enlaces wiki, árbol, gestor de tipos, cronología, grafo, visor ampliado y panel de imágenes].
+Archivos de la raíz:
+
+- `index.html`: esqueleto HTML y carga ordenada de `styles.css` y de los 18 scripts clásicos de `js/`.
+- `styles.css`: hojas de estilo completas [temas Editorial Dorado y Cósmico Violeta, barra lateral, fichas, enlaces wiki, árbol, gestor de tipos, cronología, grafo, mapas, visor ampliado, panel de imágenes, perfiles y exportación].
+- `AGENTS.md`, `TODO.md`: guía para agentes de IA y lista de tareas [ver arriba].
+- `tools/check.js`: verificación automática [ver arriba].
+- `profiles/`: `index.json` / `index.js` [índice de perfiles] y `profiles/<id>/` con `profile.json`, `data/*.json`, `bundle.js` y `media/`. Solo se versiona `profiles/default/`.
+- `media/`: carpeta versionada para recursos multimedia del proyecto [`images/`, `videos/`, `audio/`, `models/`], preparada para Git LFS mediante `.gitattributes`.
+- `.gitignore`, `.gitattributes`: reglas de Git [ver *Git y privacidad*].
+
+Módulos de `js/`, en el orden de carga de `index.html`:
+
 - `js/types.js`: tipos por defecto, colores, relaciones, biblioteca de iconos SVG/emoji, utilidades de contraste WCAG y saneado de SVG.
-- `js/storage.js`: IndexedDB v2 [almacenes `state` e `images`] con respaldo en `localStorage`, control de cuota, barra de estado y notificaciones `toast`.
-- `media/`: carpeta versionada para todos los recursos multimedia del proyecto [`images/`, `videos/`, `audio/`, `models/`], preparada para Git LFS mediante `.gitattributes`.
-- `js/media.js`: capa `MediaStore` para trabajar con la carpeta `media/` [rutas relativas, vinculación directa con File System Access API, respaldo IndexedDB v3, migración IndexedDB → `media/`] y visor 3D WebGL 2 nativo para `.glb` y `.obj`.
+- `js/storage.js`: IndexedDB v3 [almacenes `state`, `images` y `media`] con respaldo en `localStorage`, control de cuota, barra de estado y notificaciones `toast`.
 - `js/images.js`: capa `ImageStore` [deduplicación por SHA-256 con alternativa `cyrb53`, WebP 0,82, GIF animado sin recodificar, caché LRU de 300 ObjectURLs, hidratación diferida con `IntersectionObserver`, exportación/importación `.zip` nativa, migración de base64 y GC], visor ampliado [lightbox] y modal `askText`.
+- `js/media.js`: capa `MediaStore` para trabajar con la carpeta `media/` [rutas relativas, vinculación directa con File System Access API, respaldo IndexedDB v3, migración IndexedDB → `media/`] y visor 3D WebGL 2 nativo para `.glb` y `.obj`.
 - `js/state.js`: normalización y estado global [`db`, `cur`, `curTl`, `tlTv`, `treeUndo`, `netVt`, `G`, `acState`], validación de referencias de imagen y orden unificado.
+- `js/profiles.js`: `ProfileStore` [perfiles en `profiles/<id>/`, datos segmentados en `data/*.json`, espejo `bundle.js`, índice de perfiles, auto-sincronización al disco y modal de perfiles].
 - `js/wiki.js`: motor de enlaces `[[Nombre]]`, menciones automáticas, backlinks, tooltips, modal de ficha pendiente y autocompletado.
 - `js/sidebar.js`: navegación entre pestañas [`moveInd`, `markTab`, `go`], renderizado de la barra lateral y borrado con confirmación.
 - `js/entries.js`: vista de lectura wiki, visor ampliado, conexiones/backlinks y editor modular con drag & drop, pegado desde portapapeles y reordenado en galería.
@@ -25,7 +48,23 @@ Aplicación 100 % local de worldbuilding de ciencia ficción [fichas, enlaces `[
 - `js/pdf-export.js`: exportador de Códice maquetado a PDF / HTML imprimible [alcance, 3 modos de orden, estilo oscuro o claro y apéndice cronológico].
 - `js/main.js`: orquestación, pestañas, pantalla dividida, exportación en 3 modos, importación `.zip`/`.json`, migración al arranque, panel «Imágenes» y atajos.
 
+## Git y privacidad [estado actual]
+
+> Sección provisional: la política definitiva de `media/` está pendiente de decisión [tarea `T-004` en `TODO.md`].
+
+- `.gitignore` ignora `profiles/*` salvo `profiles/index.json`, `profiles/index.js` y `profiles/default/`: solo se publica el perfil de demostración; tus mundos privados quedan fuera de Git.
+- `.gitignore` también ignora los respaldos `archivo-lore-copia-*.json`, archivos de sistema [`.DS_Store`, `Thumbs.db`…] y carpetas de editores.
+- `.gitattributes` normaliza saltos de línea a LF y aplica Git LFS a vídeo, audio, modelos 3D e imágenes `.png`/`.jpg`/`.jpeg`/`.webp`/`.gif`, tanto en `media/` [raíz] como en `profiles/**/media/`.
+- **Aviso:** la carpeta `media/` de la raíz **sí** está versionada. No guardes en ella material privado hasta que se resuelva `T-004`; usa `profiles/<id>/media/` de un perfil privado.
+
 ## Historial de cambios
+
+> Las entradas anteriores a `2026-12-20` no indican agente ni fecha [son históricas]. Las nuevas siguen el formato `### v.X.Y · agente · AAAA-MM-DD`; si solo cambian documentación o herramientas se añade la marca `[mantenimiento]` y no se sube `APP_VERSION`.
+
+### v.2.9 · Claude · 2026-12-20 [mantenimiento]
+- **Nuevo `tools/check.js`** [tarea `T-002`]: verificación automática con `node tools/check.js` [sintaxis, duplicados globales, `prompt()`, `index.html` y arranque simulado en el orden real de carga]; opciones `--deps` y `--verbose`.
+- **Nuevos `AGENTS.md` y `TODO.md`**: reglas de trabajo para agentes de IA [orden de carga, mapa de módulos, privacidad, verificaciones, trabajo con varios agentes] y lista viva de tareas futuras.
+- **README actualizado**: corregida la descripción de `js/storage.js` [IndexedDB v3 con almacenes `state`, `images` y `media`], añadido `js/profiles.js` y los archivos de la raíz, y nuevas secciones *Cómo abrirlo*, *Verificación y trabajo con IA* y *Git y privacidad*. Sin cambios en el código de la aplicación.
 
 ### v.2.9
 - **Arquitectura multiperfil en `profiles/` separando herramienta pública y mundos privados**:
@@ -125,4 +164,4 @@ Aplicación 100 % local de worldbuilding de ciencia ficción [fichas, enlaces `[
 
 ## Preparación para Electron [diseño futuro]
 
-Toda lectura y escritura de binarios de imagen pasa exclusivamente por `ImageStore` en `js/images.js`. Ningún otro módulo accede al almacén `images` de IndexedDB. Cuando la app se empaquete con Electron, bastará con añadir una implementación alternativa de `ImageStore` respaldada por una carpeta de proyecto [`datos.json` + `imagenes/`] mediante un puente seguro `preload` + IPC, sin tocar las vistas ni la lógica de negocio.
+Toda lectura y escritura de binarios de imagen pasa exclusivamente por `ImageStore` en `js/images.js`. Ningún otro módulo accede al almacén `images` de IndexedDB. Cuando la app se empaquete con Electron [tarea `T-005` en `TODO.md`], bastará con añadir una implementación alternativa de `ImageStore` respaldada por una carpeta de proyecto [`datos.json` + `imagenes/`] mediante un puente seguro `preload` + IPC, sin tocar las vistas ni la lógica de negocio.

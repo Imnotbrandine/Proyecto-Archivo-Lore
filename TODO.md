@@ -1,0 +1,119 @@
+# TODO.md — Lista viva de mejoras y tareas
+
+> **Reglas de este archivo:**
+>
+> * Los agentes de IA **no inventan tareas ni cambian prioridades** por iniciativa propia; solo el usuario decide.
+>
+> * Las prioridades iniciales son una propuesta y el usuario puede reorganizarlas en cualquier momento.
+>
+> * Al completar una tarea, se marca `[x]` y se mueve a la sección **Hecho** indicando fecha, versión y agente [`AAAA-MM-DD · v.X.Y · agente`].
+>
+> * Al empezar una tarea, se mueve a **En curso** indicando agente y fecha. Las tareas nuevas las añade solo el usuario [o el agente a petición suya].
+
+## Prioridad alta
+
+* [ ] **T-004 · Política de `media/` y privacidad en Git**
+
+  * **Descripción:** hoy `media/` en la raíz está versionada y cada perfil tiene su propia carpeta ignorada por Git; hay riesgo de subir imágenes privadas a GitHub.
+
+  * **Módulos afectados:** `.gitignore`, `.gitattributes`, `js/media.js`, `js/profiles.js`, `README.md`, `AGENTS.md`.
+
+  * **Criterios de aceptación:** (1) documentar cuál es la ruta oficial para el multimedia de un mundo (`media/` raíz o `profiles/<id>/media/`); (2) si la raíz queda como legado, ignorarla en Git salvo `.gitkeep` y avisar en la interfaz al vincular una carpeta; (3) sustituir la sección provisional «Git y privacidad (estado actual)» del `README.md` por la definitiva «Qué se sube a GitHub y qué no»; (4) no cambiar rutas ya guardadas en datos de usuarios sin migración.
+
+  * **Riesgos o dependencias:** romper rutas relativas existentes; decisión del usuario pendiente.
+
+* [ ] **T-005 · Empaquetado con Electron**
+
+  * **Descripción:** la app de escritorio era el objetivo inicial y el proyecto no incluye aún `main.js` ni `package.json`.
+
+  * **Módulos afectados:** nuevos `main.js`, `preload.js` y `package.json` (sin tocar `js/` salvo lo imprescindible).
+
+  * **Criterios de aceptación:** (1) la app abre `index.html` en una ventana propia; (2) la exportación a PDF funciona (gestionar `window.open` con `setWindowOpenHandler` o usar la descarga de HTML); (3) no hay `prompt()` ni dependencias de red; (4) valorar y documentar un modo «proyecto como carpeta» (`datos.json` + `imagenes/` + `media/`) reutilizando `ImageStore` y `MediaStore`; (5) documentar cómo ejecutar, empaquetar (`electron-builder`) y dónde se guardan los datos.
+
+  * **Riesgos o dependencias:** File System Access API y permisos en Electron; rutas `file://` frente a rutas del sistema.
+
+## Prioridad media
+
+* [ ] **T-001 · Dividir archivos y funciones gigantes**
+
+  * **Descripción:** `js/maps.js` tiene ~3.800 líneas y 87 funciones; `js/entries.js` tiene ~1.400 líneas con solo 16 funciones, es decir, funciones enormes, haciendo cada cambio más caro y arriesgado.
+
+  * **Módulos afectados:** `js/maps.js`, `js/entries.js`, `index.html` (orden de carga), `README.md`, `AGENTS.md`.
+
+  * **Criterios de aceptación:** (1) dividir `maps.js` en módulos más pequeños (editor, capa HUD, inspector y utilidades) sin cambiar el comportamiento ni los nombres públicos usados desde otros archivos; (2) trocear las funciones más largas de `entries.js` en funciones de menos de ~80 líneas; (3) actualizar el orden de scripts y la tabla de módulos del `README.md` y de `AGENTS.md`; (4) ejecutar `node tools/check.js` antes y después de cada entrega y regenerar la tabla de dependencias con `--deps`; (5) hacerlo en entregas pequeñas, un módulo cada vez.
+
+  * **Riesgos o dependencias:** dependencias implícitas entre funciones globales; es el cambio con más riesgo de regresión; `T-002` ya está hecha, así que ejecutar `node tools/check.js` antes y después de cada paso.
+
+* [ ] **T-003 · Perfiles: una sola fuente de verdad**
+
+  * **Descripción:** los datos viven en `profiles/<id>/data/*.json` y en un `bundle.js` espejo autogenerado; en `file://` se lee el bundle, así que editar un JSON a mano no tiene efecto hasta regenerarlo, y la sincronización a disco usa File System Access API, que solo existe en Chromium/Edge/Electron.
+
+  * **Módulos afectados:** `js/profiles.js`, `js/media.js`, `profiles/`.
+
+  * **Criterios de aceptación:** (1) definir y documentar cuál es la fuente de verdad; (2) regenerar el bundle automáticamente o avisar en la interfaz si está desfasado respecto a los JSON; (3) ofrecer una alternativa en navegadores sin File System Access API (por ejemplo exportar/importar el perfil como `.zip`); (4) no romper perfiles existentes.
+
+  * **Riesgos o dependencias:** pérdida de datos si se sobrescribe en la dirección equivocada; confirmar antes de sobrescribir.
+
+* [ ] **T-006 · Verificar y corregir dos puntos pendientes del sistema de imágenes (heredados de v2.0)**
+
+  * **Descripción:** (a) las imágenes WebP migradas desde base64 se recodifican otra vez, con pérdida de calidad; (b) la exportación a ZIP carga todas las imágenes en memoria.
+
+  * **Módulos afectados:** `js/images.js`, `js/main.js`.
+
+  * **Criterios de aceptación:** primero comprobar si siguen vigentes en `v2.9` y reportarlo en el informe. Si lo siguen: (a) si la fuente ya es WebP y no supera el tamaño mediano configurado, guardarla tal cual como variante `med`; (b) exportar con un uso de memoria acotado (por ejemplo guardando el CRC32 en cada registro al crearlo y añadiendo Blobs al ZIP sin materializarlos todos a la vez). Probar con al menos 300 imágenes.
+
+  * **Riesgos o dependencias:** ids por hash y deduplicación deben seguir iguales; no invalidar ZIPs ya exportados.
+
+* [ ] **T-007 · Test de migración de datos antiguos**
+
+  * **Descripción:** asegurar que un proyecto antiguo (`v1.9`, con imágenes en base64) se importa y migra hasta la versión actual sin pérdida.
+
+  * **Módulos afectados:** `js/state.js`, `js/images.js`, `js/storage.js`, `tools/`.
+
+  * **Criterios de aceptación:** un JSON de ejemplo antiguo en `tools/fixtures/` y una comprobación automática que lo normalice y verifique que no queda ninguna cadena `data:image/` tras migrar.
+
+  * **Riesgos o dependencias:** reutilizar el entorno simulado de `tools/check.js` [`crearEntorno` / `cargarScripts`] en lugar de duplicarlo; valorar un paso adicional de `check.js` o un `tools/check-migracion.js` hermano.
+
+## Prioridad baja
+
+* [ ] **T-008 · Revisión de accesibilidad por teclado y ARIA en los módulos nuevos**
+
+  * **Descripción:** auditar y mejorar la navegación por teclado y atributos ARIA en los módulos recientes.
+
+  * **Módulos afectados:** `js/maps.js`, `js/profiles.js`, `js/media.js`, `js/global-search.js`, `js/pdf-export.js`, `index.html`, `styles.css`.
+
+  * **Criterios de aceptación:** todos los diálogos, botones y controles de mapas, perfiles, multimedia, buscador global y exportación a PDF son operables con teclado, tienen foco visible y etiquetas ARIA adecuadas.
+
+  * **Riesgos o dependencias:** revisar que los atajos de teclado no entren en conflicto con los controles interactivos de mapas 3D o edición de texto.
+
+* [ ] **T-009 · Archivos puente mínimos para herramientas de IA (`CLAUDE.md` y `GEMINI.md`)**
+
+  * **Descripción:** crear archivos mínimos en la raíz que remitan a `AGENTS.md` como fuente única de verdad para herramientas que busquen nombres específicos.
+
+  * **Módulos afectados:** nuevos `CLAUDE.md` y `GEMINI.md`, `README.md` (sección Estructura).
+
+  * **Criterios de aceptación:** (1) comprobar en la documentación oficial de cada herramienta qué archivo de instrucciones lee automáticamente; (2) crear `CLAUDE.md` y `GEMINI.md` con una sola referencia clara a `AGENTS.md` sin duplicar reglas; (3) mencionarlos en `README.md`.
+
+  * **Riesgos o dependencias:** ninguno; evitar duplicar contenido para que `AGENTS.md` siga siendo la única fuente de verdad.
+
+## En curso
+
+> Solo se mueve aquí una tarea al empezarla, con agente y fecha.
+
+*(Vacío)*
+
+## Ideas sin priorizar
+
+*(Vacío — reservado para el usuario)*
+
+## Hecho
+
+* [x] **T-002 · Script de verificación automática (`tools/check.js`)** — `2026-12-20 · v.2.9 [mantenimiento] · Claude`
+
+  * **Qué hace:** `node tools/check.js` comprueba `index.html` [sin módulos ni recursos externos, scripts existentes], la sintaxis de `js/*.js`, las declaraciones globales duplicadas [incluidas `async function` y `var`, sin falsos positivos con GLSL], la ausencia de `prompt()` y el arranque simulado en el orden de `index.html` [globales esperados y `normalizeDB(emptyDB())`]. Sale con código 1 si hay errores. Opciones: `--deps` y `--verbose`.
+
+  * **Probado:** contra el proyecto `v.2.9` y contra cinco errores introducidos a propósito [sintaxis, `async function` duplicada, `prompt()`, fallo al cargar un script, script inexistente + CDN en `index.html`]; todos detectados. Ejecutado con Node 22 en Linux.
+
+  * **No probado:** Windows / PowerShell ni versiones de Node anteriores a 16. No prueba WebGL, interfaz ni rendimiento.
+
+*El historial de versiones anteriores está en `README.md`.*
