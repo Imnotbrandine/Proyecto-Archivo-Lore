@@ -3090,7 +3090,7 @@
       <div class="map-gen-bg-box">
         <div class="map-gen-sub">Imagen base propia [opcional]</div>
         <div class="row" style="margin-top:4px">
-          <button type="button" class="ghost" id="mg-bg-pick" style="font-size:12px;padding:5px 10px"${ImageStore.isAvailable() ? "" : " disabled"}>${map.bgImg ? "Cambiar imagen" : "Subir imagen"}</button>
+          <button type="button" class="ghost" id="mg-bg-pick" style="font-size:12px;padding:5px 10px"${ImageStore.isAvailable() || MediaStore.isFolderConnected() ? "" : ' disabled title="Sin IndexedDB ni carpeta media/ vinculada"'}>${map.bgImg ? "Cambiar imagen" : "Subir imagen"}</button>
           ${map.bgImg ? '<button type="button" class="ghost" id="mg-bg-del" style="font-size:12px;padding:5px 10px">Quitar</button>' : ""}
           <input type="file" id="mg-bg-file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
         </div>

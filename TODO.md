@@ -32,16 +32,6 @@
 
   * **Riesgos o dependencias:** File System Access API y permisos en Electron; rutas `file://` frente a rutas del sistema.
 
-* [ ] **T-013 · Alinear comprobación de `#mg-bg-pick` en Mapas con `MediaStore.putFile`**
-
-  * **Descripción:** en `js/maps.js` (~línea 3093), `#mg-bg-pick` solo comprueba `ImageStore.isAvailable()`, aunque la subida usa `MediaStore.putFile`.
-
-  * **Módulos afectados:** `js/maps.js`.
-
-  * **Criterios de aceptación:** usar `ImageStore.isAvailable() || MediaStore.isFolderConnected()`, igual que en `js/entries.js`.
-
-  * **Riesgos o dependencias:** mínimo; `MediaStore.putFile` ya prioriza `mediaDirHandle` sobre `ImageStore`.
-
 ## Prioridad media
 
 * [ ] **T-001 · Dividir archivos y funciones gigantes**
@@ -117,6 +107,14 @@
 *(Vacío — reservado para el usuario)*
 
 ## Hecho
+
+* [x] **T-013 · Alinear comprobación de `#mg-bg-pick` en Mapas con `MediaStore.putFile`** — `2026-12-21 · v.2.9.1 · Antigravity`
+
+  * **Qué hace:** en `js/maps.js` (línea 3093), `#mg-bg-pick` comprueba `ImageStore.isAvailable() || MediaStore.isFolderConnected()` y añade el `title` explicativo cuando ambos no están disponibles, igual que en `js/entries.js`.
+
+  * **Probado:** revisión manual del diff; verificados `MediaStore.putFile` (`js/media.js:518-538`, prioriza `mediaDirHandle`) y todas las llamadas a `isAvailable` / `putFile` / `isFolderConnected` en `js/maps.js`.
+
+  * **No probado:** `node tools/check.js` (Node.js no está instalado/en `PATH` → **no verificado**); subida de imagen base en Mapas en navegador real sin IndexedDB.
 
 * [x] **T-012 · Evento de muestra con enlace roto (`entryId` vs `card`)** — `2026-12-21 · v.2.9.1 · Antigravity`
 
