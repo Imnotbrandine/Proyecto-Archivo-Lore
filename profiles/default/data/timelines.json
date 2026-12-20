@@ -15,7 +15,7 @@
         "title": "Fundación de Ciudadela Albor",
         "desc": "Se erige el observatorio principal de la [[Orden del Meridiano]].",
         "color": "#d2a84f",
-        "entryId": "demo_loc_1",
+        "card": "demo_loc_1",
         "img": ""
       },
       {
@@ -26,7 +26,7 @@
         "title": "Expedición de Aurelio Vance",
         "desc": "Comienza el gran catálogo del borde exterior.",
         "color": "#5b7cfa",
-        "entryId": "demo_char_1",
+        "card": "demo_char_1",
         "img": ""
       }
     ]

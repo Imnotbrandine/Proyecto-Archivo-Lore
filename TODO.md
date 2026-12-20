@@ -32,16 +32,6 @@
 
   * **Riesgos o dependencias:** File System Access API y permisos en Electron; rutas `file://` frente a rutas del sistema.
 
-* [ ] **T-012 · Evento de muestra con enlace roto (`entryId` vs `card`)**
-
-  * **Descripción:** `profiles/default/data/timelines.json` y `profiles/default/bundle.js` usan `"entryId"` mientras `normalizeDB` (`js/state.js` ~línea 169) y `js/timeline.js` leen `ev.card`.
-
-  * **Módulos afectados:** `js/state.js`, `profiles/default/data/timelines.json`, `profiles/default/bundle.js`.
-
-  * **Criterios de aceptación:** `normalizeDB` acepta `"entryId"` como alias heredado (`card = card || entryId`) y ambos archivos de muestra usan `"card"` de forma coherente.
-
-  * **Riesgos o dependencias:** mantener compatibilidad con respaldos antiguos.
-
 * [ ] **T-013 · Alinear comprobación de `#mg-bg-pick` en Mapas con `MediaStore.putFile`**
 
   * **Descripción:** en `js/maps.js` (~línea 3093), `#mg-bg-pick` solo comprueba `ImageStore.isAvailable()`, aunque la subida usa `MediaStore.putFile`.
@@ -127,6 +117,14 @@
 *(Vacío — reservado para el usuario)*
 
 ## Hecho
+
+* [x] **T-012 · Evento de muestra con enlace roto (`entryId` vs `card`)** — `2026-12-21 · v.2.9.1 · Antigravity`
+
+  * **Qué hace:** `normalizeDB` (`js/state.js:169`) acepta `"entryId"` como alias heredado cuando `ev.card` falta o está vacío; `profiles/default/data/timelines.json` y `profiles/default/bundle.js` sustituyen `"entryId"` por `"card"` en los dos eventos de muestra (manteniendo intactos los `"entryId"` de los nodos del árbol).
+
+  * **Probado:** `timelines.json` parseado con PowerShell `ConvertFrom-Json` (`card` = `demo_loc_1`, `demo_char_1`, sin `entryId`); verificada la presencia de ambos `"card"` y la conservación de los `"entryId"` de nodos de árbol en `bundle.js`.
+
+  * **No probado:** `node tools/check.js` (Node.js no está instalado/en `PATH` → **no verificado**); comprobación visual del enlace en cronología en navegador real.
 
 * [x] **T-011 · Pasar `paneIndex` al quitar portada en editor dividido** — `2026-12-21 · v.2.9.1 · Antigravity`
 

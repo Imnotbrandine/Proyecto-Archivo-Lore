@@ -166,7 +166,7 @@ const normalizeDB = raw => {
         desc: String(ev.desc ?? ""),
         color: isValidHex(ev.color) ? ev.color : "",
         img: normalizeImageValue(ev.img),
-        card: typeof ev.card === "string" ? ev.card : ""
+        card: typeof ev.card === "string" && ev.card ? ev.card : (typeof ev.entryId === "string" ? ev.entryId : "")
       };
     });
     return {
