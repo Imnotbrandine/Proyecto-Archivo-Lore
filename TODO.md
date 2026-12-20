@@ -32,6 +32,36 @@
 
   * **Riesgos o dependencias:** File System Access API y permisos en Electron; rutas `file://` frente a rutas del sistema.
 
+* [ ] **T-011 · Pasar `paneIndex` al quitar portada en editor dividido**
+
+  * **Descripción:** en `js/entries.js` (~línea 1318), el manejador `#img-del` llama a `renderEntryEditor(v, e)` sin `paneIndex`.
+
+  * **Módulos afectados:** `js/entries.js`.
+
+  * **Criterios de aceptación:** pasar `paneIndex` como en las demás llamadas (`~1280` y `~1293`) y comprobar con `node tools/check.js` (si Node está disponible).
+
+  * **Riesgos o dependencias:** mínimo; cambio localizado de una línea.
+
+* [ ] **T-012 · Evento de muestra con enlace roto (`entryId` vs `card`)**
+
+  * **Descripción:** `profiles/default/data/timelines.json` y `profiles/default/bundle.js` usan `"entryId"` mientras `normalizeDB` (`js/state.js` ~línea 169) y `js/timeline.js` leen `ev.card`.
+
+  * **Módulos afectados:** `js/state.js`, `profiles/default/data/timelines.json`, `profiles/default/bundle.js`.
+
+  * **Criterios de aceptación:** `normalizeDB` acepta `"entryId"` como alias heredado (`card = card || entryId`) y ambos archivos de muestra usan `"card"` de forma coherente.
+
+  * **Riesgos o dependencias:** mantener compatibilidad con respaldos antiguos.
+
+* [ ] **T-013 · Alinear comprobación de `#mg-bg-pick` en Mapas con `MediaStore.putFile`**
+
+  * **Descripción:** en `js/maps.js` (~línea 3093), `#mg-bg-pick` solo comprueba `ImageStore.isAvailable()`, aunque la subida usa `MediaStore.putFile`.
+
+  * **Módulos afectados:** `js/maps.js`.
+
+  * **Criterios de aceptación:** usar `ImageStore.isAvailable() || MediaStore.isFolderConnected()`, igual que en `js/entries.js`.
+
+  * **Riesgos o dependencias:** mínimo; `MediaStore.putFile` ya prioriza `mediaDirHandle` sobre `ImageStore`.
+
 ## Prioridad media
 
 * [ ] **T-001 · Dividir archivos y funciones gigantes**
@@ -107,6 +137,14 @@
 *(Vacío — reservado para el usuario)*
 
 ## Hecho
+
+* [x] **T-010 · Limpiar estado de deshacer y selección al cambiar de perfil** — `2026-12-21 · v.2.9.1 · Antigravity`
+
+  * **Qué hace:** extrae `resetTransientViewState()` en `js/main.js` reutilizando el bloque de limpieza de la importación (`navHistory`, `treeUndo`, `treeSelectedEdge`, `treeSelectedNodes`, `treeConnectDrag`, `tlTv`, `tlPopId`, `tlUndo`, `tlUndoForId`, `tlListOpen`) y lo invoca desde `onProfileSwitched`. Sube `APP_VERSION` y `#app-version` a `v.2.9.1` y registra la entrada en `README.md`.
+
+  * **Probado:** revisión manual del diff y verificación de que `resetTransientViewState` es un identificador global único y todas las variables limpiadas existen en `js/state.js`.
+
+  * **No probado:** `node tools/check.js` (Node.js no está instalado/en `PATH` en este entorno → **no verificado**); cambio de perfil y `Ctrl+Z` en navegador real.
 
 * [x] **T-002 · Script de verificación automática (`tools/check.js`)** — `2026-12-20 · v.2.9 [mantenimiento] · Claude`
 

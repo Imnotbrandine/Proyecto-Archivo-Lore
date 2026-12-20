@@ -2,7 +2,7 @@
    10. ORQUESTACION, EVENTOS DE INTERFAZ, DRAG & DROP, EXPORT/IMPORT
        Y ARRANQUE DE LA APLICACION
    ===================================================================== */
-const APP_VERSION = "v.2.9";
+const APP_VERSION = "v.2.9.1";
 let editorTabs = [];
 let editorEditIds = new Set();
 let editorActiveId = null;
@@ -953,16 +953,7 @@ $("#file").onchange = async ev => {
       editorSplitMode = null;
       editorPaneIds = [null, null];
       editorActivePane = 0;
-      navHistory = [];
-      treeUndo = [];
-      treeSelectedEdge = null;
-      treeSelectedNodes = new Set();
-      treeConnectDrag = null;
-      tlTv = null;
-      tlPopId = null;
-      tlUndo = [];
-      tlUndoForId = null;
-      tlListOpen = false;
+      resetTransientViewState();
       stopNetLoops();
       if (typeof stopMapLoops === "function") stopMapLoops();
       netSel = null;
@@ -1100,20 +1091,30 @@ addEventListener("resize", () => {
 });
 
 
+function resetTransientViewState() {
+  navHistory = [];
+  treeUndo = [];
+  treeSelectedEdge = null;
+  treeSelectedNodes = new Set();
+  treeConnectDrag = null;
+  tlTv = null;
+  tlPopId = null;
+  tlUndo = [];
+  tlUndoForId = null;
+  tlListOpen = false;
+}
+
 function onProfileSwitched(nextId) {
   cur = db.entries[0]?.id || null;
   curTl = db.timelines[0]?.id || null;
   edit = false;
-  navHistory = [];
+  resetTransientViewState();
   editorTabs = cur ? [cur] : [];
   editorEditIds.clear();
   editorActiveId = cur;
   editorSplitMode = null;
   editorPaneIds = [cur, null];
   editorActivePane = 0;
-  tlTv = null;
-  tlPopId = null;
-  tlUndo = [];
   netSel = null;
   if (typeof stopMapLoops === "function") stopMapLoops();
   applyTheme(db.settings.theme);

@@ -1,4 +1,4 @@
-# Archivo — Wiki local de lore [v.2.9]
+# Archivo — Wiki local de lore [v.2.9.1]
 
 Aplicación 100 % local de worldbuilding de ciencia ficción [fichas modulares con enlaces `[[Nombre]]`, cronología interactiva, grafo, árbol de relaciones, mapas 2D/3D, perfiles, imágenes y multimedia, buscador global y exportación a PDF] sin servidor, sin frameworks ni dependencias externas.
 
@@ -60,6 +60,9 @@ Módulos de `js/`, en el orden de carga de `index.html`:
 ## Historial de cambios
 
 > Las entradas anteriores a `2026-12-20` no indican agente ni fecha [son históricas]. Las nuevas siguen el formato `### v.X.Y · agente · AAAA-MM-DD`; si solo cambian documentación o herramientas se añade la marca `[mantenimiento]` y no se sube `APP_VERSION`.
+
+### v.2.9.1 · Antigravity · 2026-12-21
+- **T-010 · Limpieza de deshacer y selección al cambiar de perfil** (`js/main.js`): extraído `resetTransientViewState()` reutilizando el bloque de limpieza de la importación (`navHistory`, `treeUndo`, `treeSelectedEdge`, `treeSelectedNodes`, `treeConnectDrag`, `tlTv`, `tlPopId`, `tlUndo`, `tlUndoForId`, `tlListOpen`) e invocado también desde `onProfileSwitched`. Evita que `Ctrl+Z` en el árbol tras cambiar de perfil sobrescriba el árbol nuevo con el del perfil anterior.
 
 ### v.2.9 · Claude · 2026-12-20 [mantenimiento]
 - **Nuevo `tools/check.js`** [tarea `T-002`]: verificación automática con `node tools/check.js` [sintaxis, duplicados globales, `prompt()`, `index.html` y arranque simulado en el orden real de carga]; opciones `--deps` y `--verbose`.
