@@ -32,16 +32,6 @@
 
   * **Riesgos o dependencias:** File System Access API y permisos en Electron; rutas `file://` frente a rutas del sistema.
 
-* [ ] **T-011 · Pasar `paneIndex` al quitar portada en editor dividido**
-
-  * **Descripción:** en `js/entries.js` (~línea 1318), el manejador `#img-del` llama a `renderEntryEditor(v, e)` sin `paneIndex`.
-
-  * **Módulos afectados:** `js/entries.js`.
-
-  * **Criterios de aceptación:** pasar `paneIndex` como en las demás llamadas (`~1280` y `~1293`) y comprobar con `node tools/check.js` (si Node está disponible).
-
-  * **Riesgos o dependencias:** mínimo; cambio localizado de una línea.
-
 * [ ] **T-012 · Evento de muestra con enlace roto (`entryId` vs `card`)**
 
   * **Descripción:** `profiles/default/data/timelines.json` y `profiles/default/bundle.js` usan `"entryId"` mientras `normalizeDB` (`js/state.js` ~línea 169) y `js/timeline.js` leen `ev.card`.
@@ -137,6 +127,14 @@
 *(Vacío — reservado para el usuario)*
 
 ## Hecho
+
+* [x] **T-011 · Pasar `paneIndex` al quitar portada en editor dividido** — `2026-12-21 · v.2.9.1 · Antigravity`
+
+  * **Qué hace:** en `js/entries.js` (línea 1318), `#img-del` ahora llama a `renderEntryEditor(v, e, paneIndex)`, evitando que el panel derecho de pantalla dividida se re-renderice con `paneIndex = 0`.
+
+  * **Probado:** revisión manual del diff y comprobación de todas las llamadas a `renderEntryEditor(` en `js/entries.js` (era la única que omitía `paneIndex`).
+
+  * **No probado:** `node tools/check.js` (Node.js no está instalado/en `PATH` → **no verificado**); prueba visual en pantalla dividida en navegador real.
 
 * [x] **T-010 · Limpiar estado de deshacer y selección al cambiar de perfil** — `2026-12-21 · v.2.9.1 · Antigravity`
 

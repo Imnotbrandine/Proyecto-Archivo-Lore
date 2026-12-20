@@ -1315,7 +1315,7 @@ function renderEntryEditor(v, e, paneIndex = 0) {
       e.img = "";
       e.imgCaption = "";
       scheduleSave();
-      renderEntryEditor(v, e);
+      renderEntryEditor(v, e, paneIndex);
     };
   }
 
