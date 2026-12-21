@@ -1,0 +1,56 @@
+{
+  "name": "archivo-lore",
+  "version": "2.9.2",
+  "description": "Wiki local de worldbuilding de ciencia ficción [100 % offline, sin frameworks en el frontend]",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "check": "node tools/check.js",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.archivo.lore",
+    "productName": "Archivo",
+    "asar": true,
+    "files": [
+      "index.html",
+      "styles.css",
+      "js/**/*",
+      "main.js",
+      "preload.js",
+      "profiles/index.json",
+      "profiles/index.js",
+      "profiles/default/**/*",
+      "!node_modules/**/*",
+      "!dist/**/*",
+      "!tools/**/*",
+      "!.git/**/*",
+      "!.obsidian/**/*"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ]
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ]
+    }
+  }
+}

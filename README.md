@@ -7,7 +7,7 @@ Aplicación 100 % local de worldbuilding de ciencia ficción [fichas modulares c
 - **Doble clic en `index.html`** [`file://`]: funciona sin servidor. Se recomienda un navegador basado en Chromium [Chrome, Edge, Brave]: es el único que ofrece la File System Access API para vincular carpetas y sincronizar perfiles con el disco. En Firefox o Safari la app funciona con IndexedDB y con exportación/importación `.zip`.
 - **Servidor local o GitHub Pages:** los perfiles se leen directamente de `profiles/<id>/data/*.json`. En `file://` se leen del espejo `bundle.js`. Apertura directa por URL con `?profile=<id>`.
 - **Mapas 3D** y **visor de modelos 3D:** necesitan WebGL 2 [los mapas tienen respaldo en Canvas 2D]. Los modelos de `media/models/` requieren vincular la carpeta o abrir la app en `localhost` / GitHub Pages.
-- **Electron:** aún no incluido [tarea `T-005` en `TODO.md`].
+- **Electron:** base lista [`main.js`, `preload.js` y `package.json`, tarea `T-005`]; ver sección *Aplicación de escritorio [Electron]*. Pendiente de instalar Node.js y probar en local.
 
 ## Verificación y trabajo con IA
 
@@ -23,6 +23,7 @@ Archivos de la raíz:
 - `styles.css`: hojas de estilo completas [temas Editorial Dorado y Cósmico Violeta, barra lateral, fichas, enlaces wiki, árbol, gestor de tipos, cronología, grafo, mapas, visor ampliado, panel de imágenes, perfiles y exportación].
 - `AGENTS.md`, `TODO.md`: guía para agentes de IA y lista de tareas [ver arriba].
 - `tools/check.js`: verificación automática [ver arriba].
+- `main.js`, `preload.js`, `package.json`: empaquetado opcional de escritorio con Electron [ver *Aplicación de escritorio [Electron]*].
 - `profiles/`: `index.json` / `index.js` [índice de perfiles] y `profiles/<id>/` con `profile.json`, `data/*.json`, `bundle.js` y `media/`. Solo se versiona `profiles/default/`.
 - `media/`: carpeta heredada [legado], ignorada en Git salvo los `.gitkeep` de `images/`, `videos/`, `audio/` y `models/`. La ruta multimedia oficial es `profiles/<id>/media/`.
 - `.gitignore`, `.gitattributes`: reglas de Git [ver *Qué se sube a GitHub y qué no*].
@@ -66,12 +67,47 @@ La ruta multimedia **oficial** de cada mundo es **`profiles/<id>/media/`** [`ima
 
 > Para publicar otro perfil además de `default`, añade manualmente `!profiles/<id>/` en `.gitignore`. Mientras tanto, todo lo que guardes dentro de un perfil privado permanece fuera del repositorio público.
 
+## Aplicación de escritorio [Electron]
+
+Base de escritorio incluida sin modificar el frontend [`js/`, `styles.css`, `index.html`] ni añadir librerías de red. `npm` se usa **únicamente** para instalar `electron` y `electron-builder` en desarrollo.
+
+### Ejecutar y empaquetar
+Requiere Node.js 18+ y npm:
+
+```bash
+npm install      # instala electron y electron-builder [devDependencies]
+npm run check    # ejecuta node tools/check.js
+npm start        # abre Archivo en una ventana propia de Electron
+npm run pack     # genera carpeta desempaquetada en dist/
+npm run dist     # genera instalador/portable en dist/ [Windows: NSIS + portable; macOS: DMG; Linux: AppImage]
+```
+
+> `electron-builder` empaqueta únicamente `index.html`, `styles.css`, `js/`, `main.js`, `preload.js`, `profiles/index.json`, `profiles/index.js` y `profiles/default/`. Los perfiles privados, `.obsidian/`, `tools/` y el contenido de `media/` raíz quedan excluidos del paquete.
+
+### Seguridad, PDF y compatibilidad
+- **Aislamiento:** `contextIsolation: true`, `nodeIntegration: false` y `sandbox: true`. `preload.js` expone solo metadatos de solo lectura en `window.archivoDesktop`.
+- **Exportación a PDF:** `js/pdf-export.js` usa `window.open("", "_blank")`; `main.js` autoriza únicamente ventanas `about:blank` mediante `setWindowOpenHandler` y bloquea cualquier URL externa o navegación fuera de `index.html`.
+- **File System Access API:** en Electron, `window.showDirectoryPicker` puede comportarse de forma distinta a Chrome en la persistencia de permisos entre sesiones; IndexedDB y la exportación/importación `.zip` funcionan siempre.
+
+### Dónde se guardan los datos
+Sin vinculación a carpeta, IndexedDB v3 [`archivo-lore-v1-idb`: almacenes `state`, `images` y `media`] se guarda dentro del directorio de datos de usuario de Electron:
+- **Windows:** `%APPDATA%\archivo-lore\`
+- **macOS:** `~/Library/Application Support/archivo-lore/`
+- **Linux:** `~/.config/archivo-lore/`
+
+### Valoración del modo «proyecto como carpeta» [`datos.json` + `imagenes/` + `media/`]
+**Recomendable como fase posterior**, reutilizando las capas existentes sin tocar el modelo de datos:
+- **Por qué conviene:** evita límites de cuota y permisos volátiles de navegador, y hace el respaldo trivial [copiar carpeta, Git o sincronización en la nube].
+- **Cómo integrarlo con `ImageStore` y `MediaStore`:** añadir en `main.js` / `preload.js` un puente IPC mínimo basado en `dialog.showOpenDialog` y `fs.promises` [validando siempre que las rutas resueltas permanezcan dentro de la carpeta elegida]. Cuando `window.archivoDesktop` exponga ese puente, `ImageStore` leería/escribiría blobs por hash en `imagenes/` y `MediaStore` sustituiría `mediaDirHandle` por llamadas IPC sobre `media/`, conservando deduplicación, recolección de basura y formatos actuales.
+- **Formato a elegir antes de implementarlo:** valorar si el modo de carpeta escritorio usará el formato simple `datos.json` + `imagenes/` + `media/` o el formato segmentado actual `profiles/<id>/` [`data/*.json` + `media/`].
+
 ## Historial de cambios
 
 > Las entradas anteriores a `2026-12-20` no indican agente ni fecha [son históricas]. Las nuevas siguen el formato `### v.X.Y · agente · AAAA-MM-DD`; si solo cambian documentación o herramientas se añade la marca `[mantenimiento]` y no se sube `APP_VERSION`.
 
 ### v.2.9.2 · Antigravity · 2026-12-21
 - **T-004 · Política definitiva de `media/` y privacidad en Git** (`.gitignore`, `.gitattributes`, `js/media.js`, `js/main.js`, `index.html`, `README.md`, `AGENTS.md`): establecida **`profiles/<id>/media/`** como ruta multimedia oficial; la carpeta raíz `media/` queda como legado ignorada en Git salvo `.gitkeep`, manteniendo el respaldo de lectura para rutas `media/...` ya guardadas sin migración. Añadido aviso al vincular directamente `media/` en `MediaStore.connectFolder()` y actualizado el texto del Centro Multimedia. Sustituida la sección provisional de privacidad del README por *Qué se sube a GitHub y qué no*.
+- **T-005 · Base de empaquetado con Electron** (`main.js`, `preload.js`, `package.json`, `.gitignore`, `README.md`): añadidos el proceso principal seguro [aislamiento estricto, `setWindowOpenHandler` limitado a `about:blank` para exportación PDF, bloqueo de navegación externa], `preload.js` de solo lectura y configuración de `electron-builder` sin tocar `js/`, `styles.css` ni `index.html`. Documentados comandos de ejecución/empaquetado, ruta de datos y valoración del modo «proyecto como carpeta». *Pendiente de instalar Node.js y probar ejecución/empaquetado en local.*
 
 ### v.2.9.1 · Antigravity · 2026-12-21
 - **T-010 · Limpieza de deshacer y selección al cambiar de perfil** (`js/main.js`): extraído `resetTransientViewState()` reutilizando el bloque de limpieza de la importación (`navHistory`, `treeUndo`, `treeSelectedEdge`, `treeSelectedNodes`, `treeConnectDrag`, `tlTv`, `tlPopId`, `tlUndo`, `tlUndoForId`, `tlListOpen`) e invocado también desde `onProfileSwitched`. Evita que `Ctrl+Z` en el árbol tras cambiar de perfil sobrescriba el árbol nuevo con el del perfil anterior.

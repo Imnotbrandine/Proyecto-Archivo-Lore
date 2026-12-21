@@ -12,15 +12,7 @@
 
 ## Prioridad alta
 
-* [ ] **T-005 · Empaquetado con Electron**
-
-  * **Descripción:** la app de escritorio era el objetivo inicial y el proyecto no incluye aún `main.js` ni `package.json`.
-
-  * **Módulos afectados:** nuevos `main.js`, `preload.js` y `package.json` (sin tocar `js/` salvo lo imprescindible).
-
-  * **Criterios de aceptación:** (1) la app abre `index.html` en una ventana propia; (2) la exportación a PDF funciona (gestionar `window.open` con `setWindowOpenHandler` o usar la descarga de HTML); (3) no hay `prompt()` ni dependencias de red; (4) valorar y documentar un modo «proyecto como carpeta» (`datos.json` + `imagenes/` + `media/`) reutilizando `ImageStore` y `MediaStore`; (5) documentar cómo ejecutar, empaquetar (`electron-builder`) y dónde se guardan los datos.
-
-  * **Riesgos o dependencias:** File System Access API y permisos en Electron; rutas `file://` frente a rutas del sistema.
+*(Vacío)*
 
 ## Prioridad media
 
@@ -97,6 +89,14 @@
 *(Vacío — reservado para el usuario)*
 
 ## Hecho
+
+* [x] **T-005 · Empaquetado con Electron** — `2026-12-21 · v.2.9.2 · Antigravity`
+
+  * **Qué hace:** añade `main.js` [proceso principal seguro con `contextIsolation`, `sandbox`, bloqueo de navegación externa y `setWindowOpenHandler` que permite `about:blank` para `js/pdf-export.js`], `preload.js` [solo lectura] y `package.json` [`electron` + `electron-builder`, excluyendo perfiles privados, `media/` y `.obsidian/`]. Añade `node_modules/`, `dist/` y `out/` a `.gitignore`, y documenta en `README.md` ejecución, empaquetado, rutas de datos y valoración del modo «proyecto como carpeta» reutilizando `ImageStore` y `MediaStore`. Sin cambios en `js/`, `styles.css` ni `index.html`.
+
+  * **Probado:** `package.json` parseado con PowerShell `ConvertFrom-Json`; reglas de `.gitignore` comprobadas con `git check-ignore -v` (`node_modules/`, `dist/`, `out/`); revisión estática de ausencia de `prompt()` y URLs externas en `main.js` y `preload.js`.
+
+  * **No probado:** `node tools/check.js`, `npm install`, `npm start`, `npm run pack` / `npm run dist`, apertura de ventana Electron y exportación PDF real en escritorio (Node.js/npm no están instalados en este equipo → **no verificado**).
 
 * [x] **T-004 · Política de `media/` y privacidad en Git** — `2026-12-21 · v.2.9.2 · Antigravity`
 

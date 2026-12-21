@@ -28,3 +28,8 @@ media/*
 !media/models/
 media/*/*
 !media/*/.gitkeep
+
+# Electron / empaquetado local
+node_modules/
+dist/
+out/
