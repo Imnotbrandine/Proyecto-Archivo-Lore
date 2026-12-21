@@ -1,0 +1,86 @@
+{
+  "entries": [
+    {
+      "id": "v19_char_1",
+      "name": "Capitana Lyra",
+      "type": "Personaje",
+      "year": 2380,
+      "tags": "piloto, ejemplo",
+      "body": "Comanda la nave [[Estrella Boreal]] desde [[Puerto Ceniza]].",
+      "folder": "f_v19",
+      "img": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGO4Y2MDAANMAVV5GmOeAAAAAElFTkSuQmCC",
+      "rels": [{ "to": "Puerto Ceniza", "label": "protege" }],
+      "contentBlocks": [
+        {
+          "id": "blk_img_1",
+          "type": "image",
+          "title": "Retrato",
+          "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGO4Y2MDAANMAVV5GmOeAAAAAElFTkSuQmCC",
+          "caption": "Imagen repetida para comprobar deduplicación"
+        },
+        {
+          "id": "blk_gal_1",
+          "type": "gallery",
+          "title": "Galería",
+          "images": [
+            {
+              "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGOwqbgDAAKEAZE7aWvyAAAAAElFTkSuQmCC",
+              "caption": "Segunda imagen distinta"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v19_loc_1",
+      "name": "Puerto Ceniza",
+      "type": "Lugar",
+      "year": 2210,
+      "body": "Estación orbital heredada de la era v.1.9.",
+      "folder": "f_v19",
+      "img": "",
+      "rels": []
+    }
+  ],
+  "folders": [
+    { "id": "f_v19", "name": "Legado v1.9", "open": true }
+  ],
+  "timelines": [
+    {
+      "id": "tl_v19",
+      "name": "Cronología v1.9",
+      "from": 2200,
+      "to": 2400,
+      "events": [
+        {
+          "id": "ev_v19_1",
+          "t": "p",
+          "a": 2210,
+          "title": "Fundación de Puerto Ceniza",
+          "desc": "Evento con alias entryId e imagen base64.",
+          "entryId": "v19_loc_1",
+          "img": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGO4Y2MDAANMAVV5GmOeAAAAAElFTkSuQmCC"
+        }
+      ]
+    }
+  ],
+  "tree": {
+    "nodes": [
+      { "id": "n_1", "entryId": "v19_char_1", "label": "Capitana Lyra", "x": 100, "y": 100 },
+      { "id": "n_2", "entryId": "v19_loc_1", "label": "Puerto Ceniza", "x": 360, "y": 100 }
+    ],
+    "edges": [
+      { "id": "e_1", "from": "n_1", "to": "n_2", "type": "protege", "label": "Protege" }
+    ]
+  },
+  "maps": {
+    "items": [
+      {
+        "id": "map_v19_1",
+        "name": "Sector Ceniza",
+        "bgImg": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGOwqbgDAAKEAZE7aWvyAAAAAElFTkSuQmCC"
+      }
+    ],
+    "activeMapId": "map_v19_1"
+  }
+}

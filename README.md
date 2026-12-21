@@ -12,6 +12,7 @@ Aplicación 100 % local de worldbuilding de ciencia ficción [fichas modulares c
 ## Verificación y trabajo con IA
 
 - **`node tools/check.js`** [Node 16 o superior, sin dependencias]: comprueba `index.html`, la sintaxis de `js/*.js`, las declaraciones globales duplicadas, que no queda ningún `prompt()` y que los scripts cargan en orden con un DOM simulado. `--deps` mide qué scripts necesita cada módulo al cargar. No prueba WebGL, interfaz ni rendimiento.
+- **`node tools/check-migracion.js`** [tarea `T-007`]: reutiliza el entorno simulado de `tools/check.js` para normalizar y migrar `tools/fixtures/proyecto-v1.9.json`, verificando que no queda ninguna cadena `data:image/`, la deduplicación por hash y la conservación de datos.
 - **`AGENTS.md`:** reglas de trabajo para cualquier agente de IA [Gemini, ChatGPT/Codex, Claude, Cursor…]: orden de carga, mapa de módulos, privacidad, verificaciones y trabajo con varios agentes.
 - **`TODO.md`:** tareas futuras, en curso y hechas. Solo el usuario decide las prioridades.
 
@@ -23,6 +24,7 @@ Archivos de la raíz:
 - `styles.css`: hojas de estilo completas [temas Editorial Dorado y Cósmico Violeta, barra lateral, fichas, enlaces wiki, árbol, gestor de tipos, cronología, grafo, mapas, visor ampliado, panel de imágenes, perfiles y exportación].
 - `AGENTS.md`, `TODO.md`: guía para agentes de IA y lista de tareas [ver arriba].
 - `tools/check.js`: verificación automática [ver arriba].
+- `tools/check-migracion.js`, `tools/fixtures/proyecto-v1.9.json`: test automático de migración de respaldos antiguos `v.1.9` con imágenes base64.
 - `main.js`, `preload.js`, `package.json`: empaquetado opcional de escritorio con Electron [ver *Aplicación de escritorio [Electron]*].
 - `profiles/`: `index.json` / `index.js` [índice de perfiles] y `profiles/<id>/` con `profile.json`, `data/*.json`, `bundle.js` y `media/`. Solo se versiona `profiles/default/`.
 - `media/`: carpeta heredada [legado], ignorada en Git salvo los `.gitkeep` de `images/`, `videos/`, `audio/` y `models/`. La ruta multimedia oficial es `profiles/<id>/media/`.
@@ -77,6 +79,7 @@ Requiere Node.js 18+ y npm:
 ```bash
 npm install      # instala electron y electron-builder [devDependencies]
 npm run check    # ejecuta node tools/check.js
+npm run check:migracion  # ejecuta node tools/check-migracion.js
 npm start        # abre Archivo en una ventana propia de Electron
 npm run pack     # genera carpeta desempaquetada en dist/
 npm run dist     # genera instalador/portable en dist/ [Windows: NSIS + portable; macOS: DMG; Linux: AppImage]
@@ -107,7 +110,8 @@ Sin vinculación a carpeta, IndexedDB v3 [`archivo-lore-v1-idb`: almacenes `stat
 
 ### v.2.9.2 · Antigravity · 2026-12-21
 - **T-004 · Política definitiva de `media/` y privacidad en Git** (`.gitignore`, `.gitattributes`, `js/media.js`, `js/main.js`, `index.html`, `README.md`, `AGENTS.md`): establecida **`profiles/<id>/media/`** como ruta multimedia oficial; la carpeta raíz `media/` queda como legado ignorada en Git salvo `.gitkeep`, manteniendo el respaldo de lectura para rutas `media/...` ya guardadas sin migración. Añadido aviso al vincular directamente `media/` en `MediaStore.connectFolder()` y actualizado el texto del Centro Multimedia. Sustituida la sección provisional de privacidad del README por *Qué se sube a GitHub y qué no*.
-- **T-005 · Base de empaquetado con Electron** (`main.js`, `preload.js`, `package.json`, `.gitignore`, `README.md`): añadidos el proceso principal seguro [aislamiento estricto, `setWindowOpenHandler` limitado a `about:blank` para exportación PDF, bloqueo de navegación externa], `preload.js` de solo lectura y configuración de `electron-builder` sin tocar `js/`, `styles.css` ni `index.html`. Documentados comandos de ejecución/empaquetado, ruta de datos y valoración del modo «proyecto como carpeta». *Pendiente de instalar Node.js y probar ejecución/empaquetado en local.*
+- **T-005 · Base de empaquetado con Electron** (`main.js`, `preload.js`, `package.json`, `.gitignore`, `README.md`): añadidos el proceso principal seguro [aislamiento estricto, `setWindowOpenHandler` limitado a `about:blank` para exportación PDF, bloqueo de navegación externa], `preload.js` de solo lectura y configuración de `electron-builder` sin tocar `js/`, `styles.css` ni `index.html`. Documentados comandos de ejecución/empaquetado, ruta de datos y valoración del modo «proyecto como carpeta». *Verificado posteriormente el arranque real de `electron@35.7.5` en Windows con Node `v26.15.1` (`Archivo — Lore Sci-Fi`, respondiendo).*
+- **T-007 · Test automático de migración `v.1.9` [mantenimiento]** (`tools/check.js`, `tools/check-migracion.js`, `tools/fixtures/proyecto-v1.9.json`, `package.json`, `README.md`): reutiliza `crearEntorno`/`cargarScripts` de `tools/check.js` con un IndexedDB en memoria para verificar `normalizeDB` (`type` → `typeId`, `entryId` → `card`, `nodes`/`edges` → `boards`) e `ImageStore.migrateLegacy()` (5 referencias `data:image/` convertidas a `img:<hash>`, 0 `data:image/` restantes, deduplicación 5 → 2 registros únicos y re-normalización intacta). Sin cambios en `js/`, `styles.css` ni `index.html`.
 
 ### v.2.9.1 · Antigravity · 2026-12-21
 - **T-010 · Limpieza de deshacer y selección al cambiar de perfil** (`js/main.js`): extraído `resetTransientViewState()` reutilizando el bloque de limpieza de la importación (`navHistory`, `treeUndo`, `treeSelectedEdge`, `treeSelectedNodes`, `treeConnectDrag`, `tlTv`, `tlPopId`, `tlUndo`, `tlUndoForId`, `tlListOpen`) e invocado también desde `onProfileSwitched`. Evita que `Ctrl+Z` en el árbol tras cambiar de perfil sobrescriba el árbol nuevo con el del perfil anterior.

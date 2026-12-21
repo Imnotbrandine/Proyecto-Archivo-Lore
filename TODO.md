@@ -46,16 +46,6 @@
 
   * **Riesgos o dependencias:** ids por hash y deduplicación deben seguir iguales; no invalidar ZIPs ya exportados.
 
-* [ ] **T-007 · Test de migración de datos antiguos**
-
-  * **Descripción:** asegurar que un proyecto antiguo (`v1.9`, con imágenes en base64) se importa y migra hasta la versión actual sin pérdida.
-
-  * **Módulos afectados:** `js/state.js`, `js/images.js`, `js/storage.js`, `tools/`.
-
-  * **Criterios de aceptación:** un JSON de ejemplo antiguo en `tools/fixtures/` y una comprobación automática que lo normalice y verifique que no queda ninguna cadena `data:image/` tras migrar.
-
-  * **Riesgos o dependencias:** reutilizar el entorno simulado de `tools/check.js` [`crearEntorno` / `cargarScripts`] en lugar de duplicarlo; valorar un paso adicional de `check.js` o un `tools/check-migracion.js` hermano.
-
 ## Prioridad baja
 
 * [ ] **T-008 · Revisión de accesibilidad por teclado y ARIA en los módulos nuevos**
@@ -89,6 +79,14 @@
 *(Vacío — reservado para el usuario)*
 
 ## Hecho
+
+* [x] **T-007 · Test de migración de datos antiguos** — `2026-12-21 · v.2.9.2 [mantenimiento] · Antigravity`
+
+  * **Qué hace:** exporta `cargarScripts` / `crearEntorno` desde `tools/check.js` (sin alterar su CLI), añade el respaldo de ejemplo `tools/fixtures/proyecto-v1.9.json` (5 `data:image/png;base64,...` en los 5 campos de imagen, `type` sin `typeId`, alias `entryId` en cronología y árbol `nodes`/`edges` sin `boards`) y el script `tools/check-migracion.js` (`npm run check:migracion`).
+
+  * **Probado:** con Node.js `v26.15.1` en Windows: `node tools/check.js` → `RESULTADO: todo correcto.` y `node tools/check-migracion.js` → `RESULTADO: migración verificada.` (5 convertidas, 0 fallos, 0 `data:image/` restantes, deduplicación 5 → 2 registros `img:<hash>`, re-normalización intacta).
+
+  * **No probado:** decodificación/codificación WebP real en canvas de navegador e IndexedDB real (el test usa stubs de `createImageBitmap`, `OffscreenCanvas` e IndexedDB en memoria).
 
 * [x] **T-005 · Empaquetado con Electron** — `2026-12-21 · v.2.9.2 · Antigravity`
 

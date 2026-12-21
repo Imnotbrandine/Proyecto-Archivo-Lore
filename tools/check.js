@@ -169,7 +169,7 @@ async function medirDependencias(rutas) {
 }
 
 /* ---------- principal ---------- */
-(async () => {
+async function main() {
   console.log("Archivo \u00b7 verificación automática\n");
   const rutas = comprobarIndex();
   comprobarSintaxis(rutas);
@@ -180,4 +180,10 @@ async function medirDependencias(rutas) {
   const e = resultado.errores.length, a = resultado.avisos.length;
   console.log("\n" + (e ? `RESULTADO: ${e} error(es), ${a} aviso(s). NO ENTREGAR.` : `RESULTADO: todo correcto${a ? ` (${a} aviso(s))` : ""}.`));
   process.exit(e ? 1 : 0);
-})();
+}
+
+if (require.main === module) {
+  main();
+}
+
+module.exports = { crearEntorno, cargarScripts, comprobarIndex, RAIZ };
