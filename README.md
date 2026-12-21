@@ -1,4 +1,4 @@
-# Archivo — Wiki local de lore [v.2.9.1]
+# Archivo — Wiki local de lore [v.2.9.2]
 
 Aplicación 100 % local de worldbuilding de ciencia ficción [fichas modulares con enlaces `[[Nombre]]`, cronología interactiva, grafo, árbol de relaciones, mapas 2D/3D, perfiles, imágenes y multimedia, buscador global y exportación a PDF] sin servidor, sin frameworks ni dependencias externas.
 
@@ -24,8 +24,8 @@ Archivos de la raíz:
 - `AGENTS.md`, `TODO.md`: guía para agentes de IA y lista de tareas [ver arriba].
 - `tools/check.js`: verificación automática [ver arriba].
 - `profiles/`: `index.json` / `index.js` [índice de perfiles] y `profiles/<id>/` con `profile.json`, `data/*.json`, `bundle.js` y `media/`. Solo se versiona `profiles/default/`.
-- `media/`: carpeta versionada para recursos multimedia del proyecto [`images/`, `videos/`, `audio/`, `models/`], preparada para Git LFS mediante `.gitattributes`.
-- `.gitignore`, `.gitattributes`: reglas de Git [ver *Git y privacidad*].
+- `media/`: carpeta heredada [legado], ignorada en Git salvo los `.gitkeep` de `images/`, `videos/`, `audio/` y `models/`. La ruta multimedia oficial es `profiles/<id>/media/`.
+- `.gitignore`, `.gitattributes`: reglas de Git [ver *Qué se sube a GitHub y qué no*].
 
 Módulos de `js/`, en el orden de carga de `index.html`:
 
@@ -48,18 +48,30 @@ Módulos de `js/`, en el orden de carga de `index.html`:
 - `js/pdf-export.js`: exportador de Códice maquetado a PDF / HTML imprimible [alcance, 3 modos de orden, estilo oscuro o claro y apéndice cronológico].
 - `js/main.js`: orquestación, pestañas, pantalla dividida, exportación en 3 modos, importación `.zip`/`.json`, migración al arranque, panel «Imágenes» y atajos.
 
-## Git y privacidad [estado actual]
+## Qué se sube a GitHub y qué no
 
-> Sección provisional: la política definitiva de `media/` está pendiente de decisión [tarea `T-004` en `TODO.md`].
+La ruta multimedia **oficial** de cada mundo es **`profiles/<id>/media/`** [`images/`, `videos/`, `audio/`, `models/`]. La carpeta **`media/` de la raíz** queda como **legado** de solo compatibilidad [las rutas relativas `media/...` ya guardadas siguen resolviéndose con respaldo automático hacia la raíz, sin necesidad de migrarlas].
 
-- `.gitignore` ignora `profiles/*` salvo `profiles/index.json`, `profiles/index.js` y `profiles/default/`: solo se publica el perfil de demostración; tus mundos privados quedan fuera de Git.
-- `.gitignore` también ignora los respaldos `archivo-lore-copia-*.json`, archivos de sistema [`.DS_Store`, `Thumbs.db`…] y carpetas de editores.
-- `.gitattributes` normaliza saltos de línea a LF y aplica Git LFS a vídeo, audio, modelos 3D e imágenes `.png`/`.jpg`/`.jpeg`/`.webp`/`.gif`, tanto en `media/` [raíz] como en `profiles/**/media/`.
-- **Aviso:** la carpeta `media/` de la raíz **sí** está versionada. No guardes en ella material privado hasta que se resuelva `T-004`; usa `profiles/<id>/media/` de un perfil privado.
+**Sí se sube a GitHub:**
+- Código fuente y documentación: `index.html`, `styles.css`, `js/`, `tools/`, `README.md`, `AGENTS.md`, `TODO.md`, `.gitignore` y `.gitattributes`.
+- Índice y perfil público de demostración: `profiles/index.json`, `profiles/index.js` y `profiles/default/` [incluidos sus archivos en `profiles/default/media/`].
+- Solo la estructura vacía [archivos `.gitkeep`] de `media/{images,videos,audio,models}/`.
+
+**No se sube a GitHub [ignorado en `.gitignore`]:**
+- Todos los perfiles privados dentro de `profiles/*` [salvo `default`], incluidos sus datos JSON, `bundle.js` y `profiles/<id>/media/`.
+- Cualquier archivo dentro de la carpeta raíz `media/` salvo los marcadores `.gitkeep`.
+- Respaldos `archivo-lore-copia-*.json`, archivos del sistema [`.DS_Store`, `Thumbs.db`, `desktop.ini`…] y carpetas de editores [`.vscode/`, `.idea/`].
+
+**Git LFS:** `.gitattributes` normaliza saltos de línea a LF y aplica Git LFS a vídeo, audio, modelos 3D e imágenes `.png`/`.jpg`/`.jpeg`/`.webp`/`.gif` en `profiles/**/media/` [y mantiene la regla en `media/` raíz como salvaguarda para archivos legados ya rastreados].
+
+> Para publicar otro perfil además de `default`, añade manualmente `!profiles/<id>/` en `.gitignore`. Mientras tanto, todo lo que guardes dentro de un perfil privado permanece fuera del repositorio público.
 
 ## Historial de cambios
 
 > Las entradas anteriores a `2026-12-20` no indican agente ni fecha [son históricas]. Las nuevas siguen el formato `### v.X.Y · agente · AAAA-MM-DD`; si solo cambian documentación o herramientas se añade la marca `[mantenimiento]` y no se sube `APP_VERSION`.
+
+### v.2.9.2 · Antigravity · 2026-12-21
+- **T-004 · Política definitiva de `media/` y privacidad en Git** (`.gitignore`, `.gitattributes`, `js/media.js`, `js/main.js`, `index.html`, `README.md`, `AGENTS.md`): establecida **`profiles/<id>/media/`** como ruta multimedia oficial; la carpeta raíz `media/` queda como legado ignorada en Git salvo `.gitkeep`, manteniendo el respaldo de lectura para rutas `media/...` ya guardadas sin migración. Añadido aviso al vincular directamente `media/` en `MediaStore.connectFolder()` y actualizado el texto del Centro Multimedia. Sustituida la sección provisional de privacidad del README por *Qué se sube a GitHub y qué no*.
 
 ### v.2.9.1 · Antigravity · 2026-12-21
 - **T-010 · Limpieza de deshacer y selección al cambiar de perfil** (`js/main.js`): extraído `resetTransientViewState()` reutilizando el bloque de limpieza de la importación (`navHistory`, `treeUndo`, `treeSelectedEdge`, `treeSelectedNodes`, `treeConnectDrag`, `tlTv`, `tlPopId`, `tlUndo`, `tlUndoForId`, `tlListOpen`) e invocado también desde `onProfileSwitched`. Evita que `Ctrl+Z` en el árbol tras cambiar de perfil sobrescriba el árbol nuevo con el del perfil anterior.

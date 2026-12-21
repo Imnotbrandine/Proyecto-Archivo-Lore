@@ -12,16 +12,6 @@
 
 ## Prioridad alta
 
-* [ ] **T-004 · Política de `media/` y privacidad en Git**
-
-  * **Descripción:** hoy `media/` en la raíz está versionada y cada perfil tiene su propia carpeta ignorada por Git; hay riesgo de subir imágenes privadas a GitHub.
-
-  * **Módulos afectados:** `.gitignore`, `.gitattributes`, `js/media.js`, `js/profiles.js`, `README.md`, `AGENTS.md`.
-
-  * **Criterios de aceptación:** (1) documentar cuál es la ruta oficial para el multimedia de un mundo (`media/` raíz o `profiles/<id>/media/`); (2) si la raíz queda como legado, ignorarla en Git salvo `.gitkeep` y avisar en la interfaz al vincular una carpeta; (3) sustituir la sección provisional «Git y privacidad (estado actual)» del `README.md` por la definitiva «Qué se sube a GitHub y qué no»; (4) no cambiar rutas ya guardadas en datos de usuarios sin migración.
-
-  * **Riesgos o dependencias:** romper rutas relativas existentes; decisión del usuario pendiente.
-
 * [ ] **T-005 · Empaquetado con Electron**
 
   * **Descripción:** la app de escritorio era el objetivo inicial y el proyecto no incluye aún `main.js` ni `package.json`.
@@ -107,6 +97,14 @@
 *(Vacío — reservado para el usuario)*
 
 ## Hecho
+
+* [x] **T-004 · Política de `media/` y privacidad en Git** — `2026-12-21 · v.2.9.2 · Antigravity`
+
+  * **Qué hace:** fija **`profiles/<id>/media/`** como ruta multimedia oficial y deja `media/` raíz como legado ignorado en Git salvo `.gitkeep` (`.gitignore` y nota en `.gitattributes`). `MediaStore.connectFolder()` y el Centro Multimedia (`js/media.js`) avisan al vincular `media/` directamente y recomiendan la raíz del proyecto, manteniendo sin cambios el respaldo de lectura para rutas relativas `media/...` ya guardadas. Sustituye la sección provisional del `README.md` por *Qué se sube a GitHub y qué no*, actualiza `AGENTS.md` §4 y sube `APP_VERSION` / `#app-version` a `v.2.9.2`. El borrado de `media/images/0c3744fb842a46c6872907b73539ecc5.jpg` se confirmó en commit aparte (`2128957`).
+
+  * **Probado:** `git check-ignore -v` sobre 8 rutas (verificado que `media/images/test.png`, `media/videos/clip.mp4`, `media/extra.txt`, `media/images/sub/deep.png` y `profiles/privado/media/images/a.png` se ignoran, mientras que `media/*/.gitkeep` y `profiles/default/media/images/a.png` no).
+
+  * **No probado:** `node tools/check.js` (Node.js no está instalado/en `PATH` → **no verificado**); aviso en la interfaz y vinculación de carpetas en navegador real.
 
 * [x] **T-013 · Alinear comprobación de `#mg-bg-pick` en Mapas con `MediaStore.putFile`** — `2026-12-21 · v.2.9.1 · Antigravity`
 

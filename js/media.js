@@ -424,10 +424,12 @@
       }
       try {
         const picked = await window.showDirectoryPicker({ mode: "readwrite" });
+        let linkedLegacyMedia = false;
         if (picked.name.toLowerCase() === "media") {
+          linkedLegacyMedia = true;
           projectRootHandle = null;
           mediaDirHandle = picked;
-          connectedLabel = "media/";
+          connectedLabel = "media/ [legado]";
           for (const sub of ["images", "videos", "audio", "models"]) {
             await mediaDirHandle.getDirectoryHandle(sub, { create: true });
           }
@@ -440,7 +442,11 @@
             await MediaStore.setActiveProfile(activeMediaProfileId, picked);
           }
         }
-        showToast(`Carpeta ${connectedLabel} vinculada [${catalog.size} archivo${catalog.size === 1 ? "" : "s"}]`);
+        if (linkedLegacyMedia) {
+          showToast(`Aviso: media/ directa es legado [${catalog.size} archivo${catalog.size === 1 ? "" : "s"}]. Vincula la raíz del proyecto para usar profiles/<id>/media/`);
+        } else {
+          showToast(`Carpeta ${connectedLabel} vinculada [${catalog.size} archivo${catalog.size === 1 ? "" : "s"}]`);
+        }
         return true;
       } catch (err) {
         if (err && err.name !== "AbortError") {
@@ -1449,10 +1455,12 @@ void main() {
           <section class="media-folder-card${MediaStore.isFolderConnected() ? " connected" : ""}">
             <div class="media-folder-top">
               <div>
-                <strong>${MediaStore.isFolderConnected() ? `Carpeta vinculada: ${esc(MediaStore.getConnectedLabel())}` : "Carpeta media/ del repositorio [sin vincular]"}</strong>
+                <strong>${MediaStore.isFolderConnected() ? `Carpeta vinculada: ${esc(MediaStore.getConnectedLabel())}` : "Carpeta multimedia del perfil [sin vincular]"}</strong>
                 <div class="emoji-note" style="margin-top:2px">${MediaStore.isFolderConnected()
-                  ? `${mStats.catalogCount} archivo${mStats.catalogCount === 1 ? "" : "s"} indexado${mStats.catalogCount === 1 ? "" : "s"} en images/, videos/, audio/ y models/. Las subidas nuevas se guardarán ahí directamente.`
-                  : "Vincula tu carpeta Proyecto-Archivo-Lore [o media/] para que las subidas de imágenes, vídeos, audio y modelos 3D se guarden directamente en disco listos para GitHub."}</div>
+                  ? (MediaStore.hasProjectRoot()
+                    ? `${mStats.catalogCount} archivo${mStats.catalogCount === 1 ? "" : "s"} indexado${mStats.catalogCount === 1 ? "" : "s"} en images/, videos/, audio/ y models/. Ruta oficial: profiles/&lt;id&gt;/media/ [los perfiles privados quedan fuera de Git].`
+                    : `Aviso: estás usando media/ raíz [legado, ignorada en Git salvo .gitkeep]. ${mStats.catalogCount} archivo${mStats.catalogCount === 1 ? "" : "s"} indexado${mStats.catalogCount === 1 ? "" : "s"}. Para separar por perfil, desvincula y elige la carpeta raíz del proyecto [profiles/&lt;id&gt;/media/].`)
+                  : "Vincula la carpeta raíz Proyecto-Archivo-Lore para guardar imágenes, vídeos, audio y modelos 3D en profiles/&lt;id&gt;/media/ [ruta oficial; tus perfiles privados quedan fuera de Git]. La carpeta media/ raíz es legado."}</div>
               </div>
             </div>
             <div class="row" style="margin-top:8px">
@@ -1462,7 +1470,7 @@ void main() {
                 ${MediaStore.hasProjectRoot() ? `<button type="button" class="ghost" id="mh-save-json" style="padding:6px 11px;font-size:12px">Sincronizar perfil al disco</button>` : ""}
                 <button type="button" class="ghost danger-text" id="mh-unlink" style="padding:6px 11px;font-size:12px">Desvincular</button>
               ` : `
-                <button type="button" id="mh-connect"${MediaStore.isFolderApiSupported() ? "" : " disabled"}>Vincular carpeta del proyecto / media/</button>
+                <button type="button" id="mh-connect"${MediaStore.isFolderApiSupported() ? "" : " disabled"}>Vincular carpeta raíz del proyecto</button>
               `}
             </div>
           </section>

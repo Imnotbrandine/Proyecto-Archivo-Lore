@@ -18,3 +18,13 @@ profiles/*
 !profiles/index.json
 !profiles/index.js
 !profiles/default/
+
+# Carpeta media/ de la raíz [legado]: la ruta oficial es profiles/<id>/media/
+# Se ignoran los archivos multimedia locales salvo los marcadores .gitkeep.
+media/*
+!media/images/
+!media/videos/
+!media/audio/
+!media/models/
+media/*/*
+!media/*/.gitkeep

@@ -97,7 +97,7 @@ La columna **Necesita al cargar** refleja únicamente lo que se ejecuta de forma
 - **Carpeta `.git/`:** al entregar paquetes `.zip` actualizados, no incluir ni sobrescribir `.git/`.
 - **Copias de seguridad:** `.gitignore` ignora `archivo-lore-copia-*.json`; no renombrar un respaldo para saltarse esa regla.
 - **Git LFS:** `.gitattributes` aplica LFS a vídeo, audio, modelos 3D e imágenes `.png`/`.jpg`/`.jpeg`/`.webp`/`.gif`, tanto en `media/` [raíz] como en `profiles/**/media/`.
-- **Política de `media/` raíz frente a `profiles/<id>/media/`:** actualmente coexisten `media/{images,videos,audio,models}/` en la raíz [versionada con `.gitkeep` y reglas Git LFS en `.gitattributes`] y `profiles/<id>/media/` por perfil [ignorada en Git salvo `default`], con respaldo automático desde el perfil hacia la raíz al resolver rutas `media/...`. **Decisión pendiente [`T-004`]:** definir oficialmente si la carpeta raíz `media/` queda como legado ignorado en Git o si se mantiene compartida.
+- **Política oficial de `media/` frente a `profiles/<id>/media/` [`T-004` resuelta]:** la ruta multimedia oficial de cada mundo es `profiles/<id>/media/` [ignorada en Git salvo `default`]. La carpeta raíz `media/` queda como **legado**, ignorada en Git salvo los `.gitkeep` de `{images,videos,audio,models}/`, conservando las reglas Git LFS en `.gitattributes` como salvaguarda y el respaldo de lectura en `js/media.js` para no romper rutas relativas `media/...` ya guardadas sin migración. Al vincular directamente `media/`, la interfaz avisa al usuario de que es legado.
 
 ---
 

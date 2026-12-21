@@ -15,7 +15,7 @@ profiles/**/media/images/*.jpeg filter=lfs diff=lfs merge=lfs -text
 profiles/**/media/images/*.webp filter=lfs diff=lfs merge=lfs -text
 profiles/**/media/images/*.gif filter=lfs diff=lfs merge=lfs -text
 
-# Compatibilidad con carpeta media/ en raíz
+# Legado: carpeta media/ en raíz [ignorada en Git salvo .gitkeep; se conserva la regla LFS por si hay archivos ya rastreados]
 media/videos/** filter=lfs diff=lfs merge=lfs -text
 media/models/** filter=lfs diff=lfs merge=lfs -text
 media/audio/** filter=lfs diff=lfs merge=lfs -text
