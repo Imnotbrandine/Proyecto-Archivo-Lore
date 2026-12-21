@@ -17,7 +17,7 @@
   },
   "build": {
     "appId": "com.archivo.lore",
-    "productName": "Archivo",
+    "productName": "Archivo Lore",
     "asar": true,
     "files": [
       "index.html",
@@ -38,10 +38,17 @@
       "output": "dist"
     },
     "win": {
+      "signAndEditExecutable": false,
       "target": [
         "nsis",
         "portable"
       ]
+    },
+    "portable": {
+      "artifactName": "Archivo Lore.exe"
+    },
+    "nsis": {
+      "artifactName": "Archivo Lore Setup ${version}.exe"
     },
     "mac": {
       "target": [
