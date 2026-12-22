@@ -1,6 +1,6 @@
 {
   "name": "archivo-lore",
-  "version": "2.9.2",
+  "version": "2.9.3",
   "description": "Wiki local de worldbuilding de ciencia ficción [100 % offline, sin frameworks en el frontend]",
   "main": "main.js",
   "private": true,

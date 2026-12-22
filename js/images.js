@@ -422,6 +422,13 @@
     return (c ^ 0xffffffff) >>> 0;
   }
 
+  async function getBlobCrc32(blob, cachedCrc) {
+    if (typeof cachedCrc === "number" && Number.isFinite(cachedCrc)) {
+      return cachedCrc >>> 0;
+    }
+    return crc32(new Uint8Array(await blob.arrayBuffer()));
+  }
+
   function buildStoreZip(entries) {
     const enc = new TextEncoder();
     const localParts = [];
@@ -430,9 +437,14 @@
 
     for (const item of entries) {
       const nameBytes = enc.encode(item.name);
-      const data = item.data;
-      const crc = crc32(data);
-      const size = data.length;
+      const isBlob = !item.data && item.blob instanceof Blob;
+      const payload = isBlob ? item.blob : item.data;
+      const size = isBlob ? (Number.isFinite(item.size) ? item.size : item.blob.size) : item.data.length;
+      const crc = (typeof item.crc === "number" && Number.isFinite(item.crc))
+        ? (item.crc >>> 0)
+        : (isBlob
+          ? (() => { throw new Error(`Falta CRC32 precalculado para ${item.name}`); })()
+          : crc32(item.data));
 
       const lh = new Uint8Array(30 + nameBytes.length);
       const lv = new DataView(lh.buffer);
@@ -449,7 +461,7 @@
       lv.setUint16(28, 0, true);
       lh.set(nameBytes, 30);
 
-      localParts.push(lh, data);
+      localParts.push(lh, payload);
 
       const ch = new Uint8Array(46 + nameBytes.length);
       const cv = new DataView(ch.buffer);
@@ -595,12 +607,14 @@
       const id = await hashBuffer(ab);
       const ref = REF_PREFIX + id;
 
+      const rawCrc = crc32(rawBytes);
       const existing = await idbGetRecord(id);
       if (existing) {
         const wantOrig = Boolean(opts.keepOriginal ?? db.settings?.keepOriginals);
         if (wantOrig && !existing.orig) {
           existing.orig = new Blob([ab], { type: mime });
           existing.keepOriginal = true;
+          existing.crc = { ...(existing.crc && typeof existing.crc === "object" ? existing.crc : {}), orig: rawCrc };
           await idbPutRecord(existing);
         }
         return ref;
@@ -614,13 +628,18 @@
       let medBlob;
       try {
         const medPx = Number(opts.mediumPx || db.settings?.mediumPx || 1200);
-        thumbBlob = await renderResizedWebp(decoded, THUMB_PX);
-        medBlob = animatedGif ? rawBlob : await renderResizedWebp(decoded, medPx);
+        const maxDim = Math.max(decoded.w, decoded.h);
+        const isWebp = mime === "image/webp";
+        // Evita recodificar WebP si ya entra en el tamaño destino [sin pérdida generacional]
+        thumbBlob = (isWebp && maxDim <= THUMB_PX) ? rawBlob : await renderResizedWebp(decoded, THUMB_PX);
+        medBlob = (animatedGif || (isWebp && maxDim <= medPx)) ? rawBlob : await renderResizedWebp(decoded, medPx);
       } finally {
         decoded.close();
       }
 
       const keepOriginal = Boolean(opts.keepOriginal ?? db.settings?.keepOriginals);
+      const thumbCrc = thumbBlob === rawBlob ? rawCrc : await getBlobCrc32(thumbBlob);
+      const medCrc = medBlob === rawBlob ? rawCrc : (medBlob === thumbBlob ? thumbCrc : await getBlobCrc32(medBlob));
       const record = {
         id,
         mime,
@@ -630,7 +649,12 @@
         keepOriginal,
         thumb: thumbBlob,
         med: medBlob,
-        orig: keepOriginal ? rawBlob : null
+        orig: keepOriginal ? rawBlob : null,
+        crc: {
+          thumb: thumbCrc,
+          med: medCrc,
+          orig: keepOriginal ? rawCrc : null
+        }
       };
 
       await idbPutRecord(record);
@@ -863,15 +887,18 @@
           if (!rec) continue;
           manifestImgs.push({ id: rec.id, w: rec.w || 0, h: rec.h || 0, mime: rec.mime || "image/webp" });
           if (rec.thumb) {
-            zipEntries.push({ name: `imagenes/${id}.thumb.webp`, data: new Uint8Array(await rec.thumb.arrayBuffer()) });
+            const crc = await getBlobCrc32(rec.thumb, rec.crc?.thumb);
+            zipEntries.push({ name: `imagenes/${id}.thumb.webp`, blob: rec.thumb, crc, size: rec.thumb.size });
           }
           if (rec.med) {
             const medExt = rec.med.type === "image/gif" ? "gif" : "webp";
-            zipEntries.push({ name: `imagenes/${id}.med.${medExt}`, data: new Uint8Array(await rec.med.arrayBuffer()) });
+            const crc = await getBlobCrc32(rec.med, rec.crc?.med);
+            zipEntries.push({ name: `imagenes/${id}.med.${medExt}`, blob: rec.med, crc, size: rec.med.size });
           }
           if (rec.orig) {
             const origExt = extFromMime(rec.orig.type || rec.mime);
-            zipEntries.push({ name: `imagenes/${id}.orig.${origExt}`, data: new Uint8Array(await rec.orig.arrayBuffer()) });
+            const crc = await getBlobCrc32(rec.orig, rec.crc?.orig);
+            zipEntries.push({ name: `imagenes/${id}.orig.${origExt}`, blob: rec.orig, crc, size: rec.orig.size });
           }
         }
       }
@@ -969,31 +996,46 @@
         const id = match[1].toLowerCase();
         const variant = match[2].toLowerCase();
         const ext = match[3].toLowerCase();
-        if (!grouped.has(id)) grouped.set(id, {});
-        grouped.get(id)[variant] = new Blob([bytes], { type: mimeFromExt(ext) });
+        if (!grouped.has(id)) grouped.set(id, { blobs: {}, crc: {} });
+        const slot = grouped.get(id);
+        slot.blobs[variant] = new Blob([bytes], { type: mimeFromExt(ext) });
+        slot.crc[variant] = crc32(bytes);
       }
 
       if (ensureImagesDB() && grouped.size) {
         let done = 0;
         const total = grouped.size;
-        for (const [id, blobs] of grouped.entries()) {
+        for (const [id, entry] of grouped.entries()) {
+          const blobs = entry.blobs;
+          const crcs = entry.crc;
           const meta = manifestMeta.get(id) || {};
           const existing = await idbGetRecord(id);
           if (!existing) {
+            const thumb = blobs.thumb || blobs.med || blobs.orig || null;
+            const med = blobs.med || blobs.orig || blobs.thumb || null;
+            const orig = blobs.orig || null;
+            const thumbCrc = blobs.thumb ? crcs.thumb : (blobs.med ? crcs.med : (blobs.orig ? crcs.orig : null));
+            const medCrc = blobs.med ? crcs.med : (blobs.orig ? crcs.orig : (blobs.thumb ? crcs.thumb : null));
             await idbPutRecord({
               id,
               mime: meta.mime || blobs.orig?.type || blobs.med?.type || "image/webp",
               w: Number(meta.w) || 0,
               h: Number(meta.h) || 0,
               created: Date.now(),
-              keepOriginal: Boolean(blobs.orig),
-              thumb: blobs.thumb || blobs.med || blobs.orig || null,
-              med: blobs.med || blobs.orig || blobs.thumb || null,
-              orig: blobs.orig || null
+              keepOriginal: Boolean(orig),
+              thumb,
+              med,
+              orig,
+              crc: {
+                thumb: thumbCrc,
+                med: medCrc,
+                orig: orig ? crcs.orig : null
+              }
             });
           } else if (blobs.orig && !existing.orig) {
             existing.orig = blobs.orig;
             existing.keepOriginal = true;
+            existing.crc = { ...(existing.crc && typeof existing.crc === "object" ? existing.crc : {}), orig: crcs.orig };
             await idbPutRecord(existing);
           }
           done++;

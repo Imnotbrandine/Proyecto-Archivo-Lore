@@ -36,16 +36,6 @@
 
   * **Riesgos o dependencias:** pérdida de datos si se sobrescribe en la dirección equivocada; confirmar antes de sobrescribir.
 
-* [ ] **T-006 · Verificar y corregir dos puntos pendientes del sistema de imágenes (heredados de v2.0)**
-
-  * **Descripción:** (a) las imágenes WebP migradas desde base64 se recodifican otra vez, con pérdida de calidad; (b) la exportación a ZIP carga todas las imágenes en memoria.
-
-  * **Módulos afectados:** `js/images.js`, `js/main.js`.
-
-  * **Criterios de aceptación:** primero comprobar si siguen vigentes en `v2.9` y reportarlo en el informe. Si lo siguen: (a) si la fuente ya es WebP y no supera el tamaño mediano configurado, guardarla tal cual como variante `med`; (b) exportar con un uso de memoria acotado (por ejemplo guardando el CRC32 en cada registro al crearlo y añadiendo Blobs al ZIP sin materializarlos todos a la vez). Probar con al menos 300 imágenes.
-
-  * **Riesgos o dependencias:** ids por hash y deduplicación deben seguir iguales; no invalidar ZIPs ya exportados.
-
 ## Prioridad baja
 
 * [ ] **T-008 · Revisión de accesibilidad por teclado y ARIA en los módulos nuevos**
@@ -79,6 +69,14 @@
 *(Vacío — reservado para el usuario)*
 
 ## Hecho
+
+* [x] **T-006 · Verificar y corregir dos puntos pendientes del sistema de imágenes (heredados de v2.0)** — `2026-12-21 · v.2.9.3 · Antigravity`
+
+  * **Qué hace:** ambos puntos confirmados vigentes en `v.2.9.2` y corregidos en `js/images.js`: (a) si la fuente es `image/webp` y `maxDim <= medPx`, `med` guarda `rawBlob` sin recodificar [y `thumb` si `maxDim <= THUMB_PX`]; (b) `put()` e `importZip()` almacenan `crc: { thumb, med, orig }`, `getBlobCrc32()` reutiliza ese CRC sin leer `arrayBuffer()`, y `buildStoreZip()` acepta `{ name, blob, crc, size }` componiendo el ZIP desde referencias `Blob` sin cargar todas las imágenes en memoria JS a la vez. Sin cambios en el esquema de IndexedDB (`DB_VERSION`), ids por hash ni formato ZIP.
+
+  * **Probado:** con Node.js `v26.15.1`: `node tools/check.js` (`RESULTADO: todo correcto.`), `node tools/check-migracion.js` (`RESULTADO: migración verificada.`) y prueba dedicada de 320 imágenes únicas (WebP ≤ `medPx` sin recodificar `med`, WebP ≤ `THUMB_PX` con 0 recodificaciones, WebP > `medPx` redimensionado, exportación ZIP de 320 imágenes con **0** lecturas `blob.arrayBuffer()`, lectura íntegra con `ImageStore.peekZip` de 320 fichas + 640 archivos y compatibilidad con registro legado sin `crc`).
+
+  * **No probado:** exportación/importación ZIP real en navegador con 300+ fotos reales de varios MB ni medición de memoria en Chromium/Electron real.
 
 * [x] **T-007 · Test de migración de datos antiguos** — `2026-12-21 · v.2.9.2 [mantenimiento] · Antigravity`
 

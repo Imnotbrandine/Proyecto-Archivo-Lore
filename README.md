@@ -1,4 +1,4 @@
-# Archivo — Wiki local de lore [v.2.9.2]
+# Archivo — Wiki local de lore [v.2.9.3]
 
 Aplicación 100 % local de worldbuilding de ciencia ficción [fichas modulares con enlaces `[[Nombre]]`, cronología interactiva, grafo, árbol de relaciones, mapas 2D/3D, perfiles, imágenes y multimedia, buscador global y exportación a PDF] sin servidor, sin frameworks ni dependencias externas.
 
@@ -109,6 +109,9 @@ Sin vinculación a carpeta, IndexedDB v3 [`archivo-lore-v1-idb`: almacenes `stat
 ## Historial de cambios
 
 > Las entradas anteriores a `2026-12-20` no indican agente ni fecha [son históricas]. Las nuevas siguen el formato `### v.X.Y · agente · AAAA-MM-DD`; si solo cambian documentación o herramientas se añade la marca `[mantenimiento]` y no se sube `APP_VERSION`.
+
+### v.2.9.3 · Antigravity · 2026-12-21
+- **T-006 · WebP sin recodificar y exportación ZIP con memoria acotada** (`js/images.js`, `js/main.js`, `index.html`, `package.json`): ambos puntos heredados de `v.2.0` seguían vigentes en `v.2.9.2`. Ahora: (a) `ImageStore.put()` conserva el `rawBlob` sin recodificar en `med` cuando la fuente ya es WebP y no supera `medPx` [y también en `thumb` si no supera `THUMB_PX`]; (b) los registros nuevos e importados guardan `crc: { thumb, med, orig }` y `buildStoreZip()` acepta `{ name, blob, crc, size }` para componer el ZIP con referencias `Blob` sin materializar todas las imágenes a la vez en el heap JS [con respaldo automático para registros antiguos sin `crc` y compatibilidad total con `ImageStore.buildZip(entries)`].
 
 ### v.2.9.2 · Antigravity · 2026-12-21
 - **T-004 · Política definitiva de `media/` y privacidad en Git** (`.gitignore`, `.gitattributes`, `js/media.js`, `js/main.js`, `index.html`, `README.md`, `AGENTS.md`): establecida **`profiles/<id>/media/`** como ruta multimedia oficial; la carpeta raíz `media/` queda como legado ignorada en Git salvo `.gitkeep`, manteniendo el respaldo de lectura para rutas `media/...` ya guardadas sin migración. Añadido aviso al vincular directamente `media/` en `MediaStore.connectFolder()` y actualizado el texto del Centro Multimedia. Sustituida la sección provisional de privacidad del README por *Qué se sube a GitHub y qué no*.
