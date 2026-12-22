@@ -1,6 +1,6 @@
 {
   "name": "archivo-lore",
-  "version": "2.9.3",
+  "version": "2.9.4",
   "description": "Wiki local de worldbuilding de ciencia ficción [100 % offline, sin frameworks en el frontend]",
   "main": "main.js",
   "private": true,
@@ -8,6 +8,8 @@
     "start": "electron .",
     "check": "node tools/check.js",
     "check:migracion": "node tools/check-migracion.js",
+    "check:bundles": "node tools/sync-bundles.js --check",
+    "sync:bundles": "node tools/sync-bundles.js",
     "pack": "electron-builder --dir",
     "dist": "electron-builder"
   },

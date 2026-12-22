@@ -175,7 +175,7 @@ Cada entrega debe cerrar con un resumen breve que incluya obligatoriamente:
 
 - **WebGL 2:** necesario para el renderizado en GPU de Mapas [`js/maps-gl.js`] y el visor de modelos 3D [`js/media.js`]. Mapas cuenta con respaldo automático en Canvas 2D [`js/maps.js`]; el visor 3D muestra aviso si WebGL 2 no está disponible.
 - **File System Access API [`showDirectoryPicker`]:** solo disponible en navegadores basados en Chromium [Chrome, Edge, Opera, Brave] y entornos Electron configurados; en Firefox o Safari el usuario puede seguir usando IndexedDB y exportar/importar `.zip`.
-- **Apertura directa `file://`:** por restricciones CORS de los navegadores sobre `fetch()` en `file://`, los perfiles se cargan desde `profiles/<id>/bundle.js` y `profiles/index.js` en lugar de leer directamente `data/*.json`; los modelos 3D en `media/models/` requieren vincular la carpeta o abrir la app en `localhost` / GitHub Pages.
+- **Apertura directa `file://`:** por restricciones CORS de los navegadores sobre `fetch()` en `file://`, los perfiles se cargan desde los espejos autogenerados `profiles/<id>/bundle.js` y `profiles/index.js`. La **única fuente de verdad en disco** son `profiles/<id>/profile.json` + `data/*.json` [e `profiles/index.json`]; tras editar JSON a mano, regenerar los espejos con el botón del modal **Perfiles** o con `node tools/sync-bundles.js`. Los modelos 3D en `media/models/` requieren vincular la carpeta o abrir la app en `localhost` / GitHub Pages.
 
 ---
 

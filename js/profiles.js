@@ -145,11 +145,33 @@
     files["profile.json"] = JSON.stringify(manifest, null, 2) + "\n";
 
     const bundleObj = { profile: manifest, db: { ...norm, updatedAt } };
-    files["bundle.js"] =
-      "/* Espejo autogenerado para apertura local sin servidor [file://] — Sincronizado con data/*.json */\n" +
-      `window.__ARCHIVO_REGISTER_PROFILE_BUNDLE__ && window.__ARCHIVO_REGISTER_PROFILE_BUNDLE__(${JSON.stringify(pId)}, ${JSON.stringify(bundleObj)});\n`;
+    files["bundle.js"] = formatProfileBundleJs(pId, manifest, bundleObj.db);
 
     return { manifest, files };
+  }
+
+  function formatProfileBundleJs(profileId, manifest, dbObj) {
+    const cleanId = slugifyProfileId(profileId || manifest?.id || "default");
+    const bundleObj = { profile: manifest, db: dbObj };
+    return (
+      "/* Espejo autogenerado para apertura local sin servidor [file://] — Sincronizado con data/*.json */\n" +
+      `window.__ARCHIVO_REGISTER_PROFILE_BUNDLE__ && window.__ARCHIVO_REGISTER_PROFILE_BUNDLE__(${JSON.stringify(cleanId)}, ${JSON.stringify(bundleObj)});\n`
+    );
+  }
+
+  function parseBundlePayload(bundleText) {
+    if (typeof bundleText !== "string" || !bundleText.trim()) return null;
+    const marker = "__ARCHIVO_REGISTER_PROFILE_BUNDLE__(";
+    const start = bundleText.indexOf(marker);
+    if (start === -1) return null;
+    const comma = bundleText.indexOf(",", start + marker.length);
+    const end = bundleText.lastIndexOf(");");
+    if (comma === -1 || end === -1 || end <= comma) return null;
+    try {
+      return JSON.parse(bundleText.slice(comma + 1, end).trim());
+    } catch (e) {
+      return null;
+    }
   }
 
   /* Reconstruye db completo desde manifiesto profile.json y un mapa de textos JSON */
@@ -508,6 +530,49 @@
 
     isProfileOnDisk(id) {
       return diskProfileIds.has(id);
+    },
+
+    /* Comprueba si profiles/<id>/bundle.js coincide con la fuente de verdad en disco (profile.json + data/*.json) */
+    async checkBundleStatus(profileId) {
+      const cleanId = slugifyProfileId(profileId);
+      if (!repoRootHandle) return { profileId: cleanId, state: "unlinked" };
+      const fromDisk = await readProfileFromDiskHandle(cleanId);
+      if (!fromDisk || !fromDisk.manifest || !fromDisk.manifest.files) {
+        return { profileId: cleanId, state: "no-disk" };
+      }
+      let bundleText = "";
+      try {
+        const profilesDir = await repoRootHandle.getDirectoryHandle("profiles");
+        const pDir = await profilesDir.getDirectoryHandle(cleanId);
+        const bh = await pDir.getFileHandle("bundle.js");
+        bundleText = await (await bh.getFile()).text();
+      } catch (e) {
+        return { profileId: cleanId, state: "missing" };
+      }
+      const actual = parseBundlePayload(bundleText);
+      if (!actual) return { profileId: cleanId, state: "stale" };
+      const expected = {
+        profile: fromDisk.manifest,
+        db: { ...fromDisk.db, updatedAt: Number(fromDisk.manifest.updatedAt) || 0 }
+      };
+      const same = JSON.stringify(actual) === JSON.stringify(expected);
+      return { profileId: cleanId, state: same ? "ok" : "stale" };
+    },
+
+    /* Regenera exclusivamente profiles/<id>/bundle.js a partir de profile.json + data/*.json [sin modificar JSON ni IDB] */
+    async regenerateBundleFromDisk(profileId) {
+      const cleanId = slugifyProfileId(profileId);
+      if (!repoRootHandle) throw new Error("Vincula primero la carpeta raíz del proyecto");
+      const fromDisk = await readProfileFromDiskHandle(cleanId);
+      if (!fromDisk || !fromDisk.manifest || !fromDisk.manifest.files) {
+        throw new Error(`No se encontró profile.json válido en profiles/${cleanId}/`);
+      }
+      const profilesDir = await repoRootHandle.getDirectoryHandle("profiles");
+      const pDir = await profilesDir.getDirectoryHandle(cleanId);
+      const dbObj = { ...fromDisk.db, updatedAt: Number(fromDisk.manifest.updatedAt) || 0 };
+      const bundleText = formatProfileBundleJs(cleanId, fromDisk.manifest, dbObj);
+      await writeTextFile(pDir, "bundle.js", bundleText);
+      return true;
     },
 
     /* Parsea un ZIP segmentado [profiles/<id>/profile.json + data/*.json] */
@@ -940,10 +1005,30 @@
 
     const bg = document.createElement("div");
     bg.className = "modal-bg";
+    const bundleStates = new Map();
+    let checkingBundles = false;
+
+    const refreshBundleStates = async () => {
+      if (!ProfileStore.isRepoConnected() || checkingBundles) return;
+      checkingBundles = true;
+      for (const p of registry.profiles) {
+        if (!ProfileStore.isProfileOnDisk(p.id)) {
+          bundleStates.delete(p.id);
+          continue;
+        }
+        try {
+          const st = await ProfileStore.checkBundleStatus(p.id);
+          bundleStates.set(p.id, st.state);
+        } catch (e) {}
+      }
+      checkingBundles = false;
+      if (bg.isConnected) draw();
+    };
 
     const draw = () => {
       const activeId = ProfileStore.getActiveProfileId();
       const activeMeta = ProfileStore.getActiveProfileMeta();
+      const fsSupported = typeof window.showDirectoryPicker === "function";
       const segPreview = segmentProfileData(db, activeMeta);
       const segChips = [
         `meta.json`,
@@ -952,6 +1037,12 @@
         `tree.json`,
         `maps.json [${(db.maps?.items || []).length}]`
       ];
+      const staleIds = registry.profiles
+        .map(p => p.id)
+        .filter(id => {
+          const st = bundleStates.get(id);
+          return st === "stale" || st === "missing";
+        });
 
       bg.innerHTML = `
         <div class="modal-box wide profiles-modal" role="dialog" aria-modal="true" aria-label="Gestor de perfiles">
@@ -964,18 +1055,26 @@
             <div>
               <strong>${ProfileStore.isRepoConnected() ? `Repositorio vinculado: ${esc(ProfileStore.getRepoName())}/profiles/` : "Carpeta del repositorio [sin vincular]"}</strong>
               <div class="emoji-note" style="margin-top:2px">${ProfileStore.isRepoConnected()
-                ? `Los cambios del perfil activo se guardan segmentados por categoría en <code>profiles/${esc(activeId)}/data/*.json</code> + <code>bundle.js</code>.`
-                : "Vincula tu carpeta local <code>Proyecto-Archivo-Lore</code> para leer y guardar tus perfiles segmentados directamente en disco y subirlos con Git."}</div>
+                ? `Fuente de verdad en disco: <code>profiles/${esc(activeId)}/data/*.json</code> + <code>profile.json</code>. El espejo <code>bundle.js</code> se regenera automáticamente para <code>file://</code>.`
+                : (fsSupported
+                  ? "Vincula tu carpeta local <code>Proyecto-Archivo-Lore</code> para leer y guardar tus perfiles segmentados [<code>data/*.json</code> es la fuente de verdad; <code>bundle.js</code> es un espejo autogenerado para <code>file://</code>]."
+                  : "Este navegador no ofrece sincronización directa con carpetas [File System Access API]. Usa <strong>Exportar perfil .zip</strong> e <strong>Importar .zip / .json</strong> para respaldar o mover tus perfiles sin perder datos.")}</div>
             </div>
-            <div class="row" style="margin-top:8px">
+            <div class="row" style="margin-top:8px;flex-wrap:wrap">
               ${ProfileStore.isRepoConnected() ? `
                 <button type="button" id="pm-sync-now" style="padding:6px 12px;font-size:12px">Sincronizar ahora</button>
                 <button type="button" class="ghost" id="pm-reload-disk" style="padding:6px 11px;font-size:12px">Cargar desde disco</button>
                 <button type="button" class="ghost" id="pm-rescan" style="padding:6px 11px;font-size:12px">Reescanear profiles/</button>
+                <button type="button" class="ghost" id="pm-import-zip" style="padding:6px 11px;font-size:12px">Importar .zip / .json</button>
                 <button type="button" class="ghost danger-text" id="pm-unlink" style="padding:6px 11px;font-size:12px">Desvincular</button>
+              ` : (fsSupported ? `
+                <button type="button" id="pm-connect">Vincular carpeta del repositorio</button>
+                <button type="button" class="ghost" id="pm-export-active" style="padding:6px 11px;font-size:12px">Exportar perfil .zip</button>
+                <button type="button" class="ghost" id="pm-import-zip" style="padding:6px 11px;font-size:12px">Importar .zip / .json</button>
               ` : `
-                <button type="button" id="pm-connect"${typeof window.showDirectoryPicker === "function" ? "" : " disabled"}>Vincular carpeta del repositorio</button>
-              `}
+                <button type="button" id="pm-export-active" style="padding:6px 12px;font-size:12px">Exportar perfil .zip</button>
+                <button type="button" class="ghost" id="pm-import-zip" style="padding:6px 11px;font-size:12px">Importar .zip / .json</button>
+              `)}
             </div>
             ${ProfileStore.isRepoConnected() ? `
               <label class="field-check" style="margin-top:8px">
@@ -983,6 +1082,14 @@
                 <span>Auto-sincronizar en disco al guardar cambios [recomendado]</span>
               </label>` : ""}
           </section>
+
+          ${staleIds.length ? `
+            <section class="media-folder-card" style="margin-top:10px;border-color:rgba(210,168,79,0.6)">
+              <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+                <div class="emoji-note" style="margin:0"><strong>Aviso:</strong> el espejo <code>bundle.js</code> está desfasado o falta respecto a <code>data/*.json</code> en: <code>${staleIds.map(esc).join(", ")}</code>. En apertura <code>file://</code> no verás los cambios manuales del JSON hasta regenerarlo.</div>
+                <button type="button" class="ghost" id="pm-regen-bundles" style="padding:5px 10px;font-size:12px">Regenerar bundle.js</button>
+              </div>
+            </section>` : ""}
 
           <div class="pm-segments-box">
             <div class="pm-sec-title">Archivos segmentados del perfil activo [<code>profiles/${esc(activeId)}/data/</code>]</div>
@@ -994,6 +1101,10 @@
             ${registry.profiles.map(p => {
               const isAct = p.id === activeId;
               const onDisk = ProfileStore.isProfileOnDisk(p.id);
+              const bState = bundleStates.get(p.id);
+              const bundleBadge = bState === "stale"
+                ? '<span class="pm-badge priv" title="bundle.js no coincide con profile.json + data/*.json">bundle desfasado</span>'
+                : (bState === "missing" ? '<span class="pm-badge priv" title="Falta bundle.js para apertura file://">falta bundle.js</span>' : "");
               return `
                 <div class="pm-row${isAct ? " active" : ""}">
                   <div class="pm-row-main">
@@ -1002,6 +1113,7 @@
                       <code class="pm-id">profiles/${esc(p.id)}/</code>
                       <span class="pm-badge ${p.publish ? "pub" : "priv"}">${p.publish ? "Público [index.json]" : "Solo local"}</span>
                       ${onDisk ? '<span class="pm-badge disk">En disco</span>' : ""}
+                      ${bundleBadge}
                     </div>
                     <div class="pm-row-sub">
                       <label class="field-check pm-pub-check">
@@ -1033,9 +1145,13 @@
 
       bg.querySelector("#pm-close").onclick = () => bg.remove();
       bg.querySelector("#pm-connect")?.addEventListener("click", async () => {
-        if (await ProfileStore.connectRepoFolder()) draw();
+        if (await ProfileStore.connectRepoFolder()) {
+          draw();
+          refreshBundleStates();
+        }
       });
       bg.querySelector("#pm-unlink")?.addEventListener("click", () => {
+        bundleStates.clear();
         ProfileStore.disconnectRepo();
         draw();
       });
@@ -1044,9 +1160,47 @@
         refreshProfileSelect();
         showToast(`Escaneado: ${n} perfil${n === 1 ? "" : "es"} encontrado${n === 1 ? "" : "s"} en profiles/`);
         draw();
+        refreshBundleStates();
       });
       bg.querySelector("#pm-sync-now")?.addEventListener("click", async () => {
         await ProfileStore.syncActiveToDisk({ notify: true });
+        bundleStates.set(activeId, "ok");
+        draw();
+        refreshBundleStates();
+      });
+      bg.querySelector("#pm-export-active")?.addEventListener("click", async () => {
+        showToast(`Empaquetando perfil ${activeId}…`);
+        try {
+          const blob = await ProfileStore.exportProfileZip(activeId);
+          const dateStr = new Date().toISOString().slice(0, 10);
+          downloadBlob(blob, `profile-${activeId}-${dateStr}.zip`);
+          showToast(`Perfil «${activeId}» exportado con JSON segmentados`);
+        } catch (e) {
+          showToast("Error exportando el paquete de perfil");
+        }
+      });
+      bg.querySelector("#pm-import-zip")?.addEventListener("click", () => {
+        const fileInput = document.querySelector("#file");
+        if (fileInput) {
+          bg.remove();
+          fileInput.click();
+        } else {
+          showToast("Usa el botón Importar de la barra lateral");
+        }
+      });
+      bg.querySelector("#pm-regen-bundles")?.addEventListener("click", async () => {
+        if (!confirm(`¿Regenerar bundle.js desde data/*.json para: ${staleIds.join(", ")}? Solo se sobrescribe el espejo bundle.js; tus archivos JSON no se modifican.`)) return;
+        let okCount = 0;
+        for (const id of staleIds) {
+          try {
+            await ProfileStore.regenerateBundleFromDisk(id);
+            bundleStates.set(id, "ok");
+            okCount++;
+          } catch (e) {
+            showToast(e?.message || `No se pudo regenerar bundle.js de ${id}`);
+          }
+        }
+        if (okCount) showToast(`Espejo bundle.js regenerado en ${okCount} perfil${okCount === 1 ? "" : "es"}`);
         draw();
       });
       bg.querySelector("#pm-reload-disk")?.addEventListener("click", async () => {
@@ -1127,6 +1281,7 @@
     bg.addEventListener("click", ev => { if (ev.target === bg) bg.remove(); });
     document.body.appendChild(bg);
     draw();
+    refreshBundleStates();
   }
 
   window.ProfileStore = ProfileStore;

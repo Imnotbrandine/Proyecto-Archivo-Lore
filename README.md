@@ -1,11 +1,13 @@
-# Archivo — Wiki local de lore [v.2.9.3]
+# Archivo — Wiki local de lore [v.2.9.4]
 
 Aplicación 100 % local de worldbuilding de ciencia ficción [fichas modulares con enlaces `[[Nombre]]`, cronología interactiva, grafo, árbol de relaciones, mapas 2D/3D, perfiles, imágenes y multimedia, buscador global y exportación a PDF] sin servidor, sin frameworks ni dependencias externas.
 
 ## Cómo abrirlo
 
 - **Doble clic en `index.html`** [`file://`]: funciona sin servidor. Se recomienda un navegador basado en Chromium [Chrome, Edge, Brave]: es el único que ofrece la File System Access API para vincular carpetas y sincronizar perfiles con el disco. En Firefox o Safari la app funciona con IndexedDB y con exportación/importación `.zip`.
-- **Servidor local o GitHub Pages:** los perfiles se leen directamente de `profiles/<id>/data/*.json`. En `file://` se leen del espejo `bundle.js`. Apertura directa por URL con `?profile=<id>`.
+- **Servidor local o GitHub Pages:** los perfiles se leen directamente de `profiles/<id>/data/*.json`. En `file://` se leen del espejo autogenerado `bundle.js` [si editas un JSON a mano, regenéralo desde el gestor de **Perfiles** o con `node tools/sync-bundles.js`]. Apertura directa por URL con `?profile=<id>`.
+  - **Fuente única de verdad en disco:** `profiles/<id>/profile.json` + `profiles/<id>/data/*.json` [e `profiles/index.json` para el índice]. `bundle.js` e `index.js` son espejos de solo lectura generados siempre en una dirección [`JSON → JS`].
+  - **Sin File System Access API [Firefox / Safari]:** el gestor de **Perfiles** ofrece directamente **Exportar perfil .zip** e **Importar .zip / .json** como alternativa a vincular la carpeta del repositorio.
 - **Mapas 3D** y **visor de modelos 3D:** necesitan WebGL 2 [los mapas tienen respaldo en Canvas 2D]. Los modelos de `media/models/` requieren vincular la carpeta o abrir la app en `localhost` / GitHub Pages.
 - **Electron:** base lista [`main.js`, `preload.js` y `package.json`, tarea `T-005`]; ver sección *Aplicación de escritorio [Electron]*. Pendiente de instalar Node.js y probar en local.
 
@@ -13,6 +15,7 @@ Aplicación 100 % local de worldbuilding de ciencia ficción [fichas modulares c
 
 - **`node tools/check.js`** [Node 16 o superior, sin dependencias]: comprueba `index.html`, la sintaxis de `js/*.js`, las declaraciones globales duplicadas, que no queda ningún `prompt()` y que los scripts cargan en orden con un DOM simulado. `--deps` mide qué scripts necesita cada módulo al cargar. No prueba WebGL, interfaz ni rendimiento.
 - **`node tools/check-migracion.js`** [tarea `T-007`]: reutiliza el entorno simulado de `tools/check.js` para normalizar y migrar `tools/fixtures/proyecto-v1.9.json`, verificando que no queda ninguna cadena `data:image/`, la deduplicación por hash y la conservación de datos.
+- **`node tools/sync-bundles.js`** [tarea `T-003`]: comprueba [`--check`] o regenera en una sola dirección [`JSON → JS`] los espejos `profiles/index.js` y `profiles/<id>/bundle.js` a partir de la fuente de verdad en JSON.
 - **`AGENTS.md`:** reglas de trabajo para cualquier agente de IA [Gemini, ChatGPT/Codex, Claude, Cursor…]: orden de carga, mapa de módulos, privacidad, verificaciones y trabajo con varios agentes.
 - **`TODO.md`:** tareas futuras, en curso y hechas. Solo el usuario decide las prioridades.
 
@@ -25,6 +28,7 @@ Archivos de la raíz:
 - `AGENTS.md`, `TODO.md`: guía para agentes de IA y lista de tareas [ver arriba].
 - `tools/check.js`: verificación automática [ver arriba].
 - `tools/check-migracion.js`, `tools/fixtures/proyecto-v1.9.json`: test automático de migración de respaldos antiguos `v.1.9` con imágenes base64.
+- `tools/sync-bundles.js`: comprobador y regenerador unidireccional de espejos `index.js` y `bundle.js` desde los JSON de `profiles/`.
 - `main.js`, `preload.js`, `package.json`: empaquetado opcional de escritorio con Electron [ver *Aplicación de escritorio [Electron]*].
 - `profiles/`: `index.json` / `index.js` [índice de perfiles] y `profiles/<id>/` con `profile.json`, `data/*.json`, `bundle.js` y `media/`. Solo se versiona `profiles/default/`.
 - `media/`: carpeta heredada [legado], ignorada en Git salvo los `.gitkeep` de `images/`, `videos/`, `audio/` y `models/`. La ruta multimedia oficial es `profiles/<id>/media/`.
@@ -109,6 +113,13 @@ Sin vinculación a carpeta, IndexedDB v3 [`archivo-lore-v1-idb`: almacenes `stat
 ## Historial de cambios
 
 > Las entradas anteriores a `2026-12-20` no indican agente ni fecha [son históricas]. Las nuevas siguen el formato `### v.X.Y · agente · AAAA-MM-DD`; si solo cambian documentación o herramientas se añade la marca `[mantenimiento]` y no se sube `APP_VERSION`.
+
+### v.2.9.4 · Antigravity · 2026-12-22
+- **T-003 · Perfiles: fuente única de verdad y detección de espejos desfasados** (`js/profiles.js`, `tools/sync-bundles.js`, `profiles/default/bundle.js`, `js/main.js`, `index.html`, `package.json`, `README.md`, `AGENTS.md`):
+  - Establecidos `profiles/<id>/profile.json` + `profiles/<id>/data/*.json` [e `profiles/index.json`] como única fuente de verdad en disco; `bundle.js` e `index.js` son espejos autogenerados de solo lectura [`JSON → JS`].
+  - `ProfileStore` incorpora `checkBundleStatus()` y `regenerateBundleFromDisk()` [sin modificar JSON ni IndexedDB]. El modal **Perfiles** avisa con badge y banner si algún `bundle.js` falta o está desfasado y permite regenerarlo tras confirmación.
+  - En navegadores sin File System Access API [Firefox/Safari], el modal sustituye el botón deshabilitado por una explicación clara y los botones **Exportar perfil .zip** e **Importar .zip / .json** [también visibles en el resto de navegadores].
+  - Nuevo script sin dependencias `tools/sync-bundles.js` [`npm run check:bundles` / `npm run sync:bundles`] y regeneración de `profiles/default/bundle.js` para dejarlo canónicamente alineado con `data/*.json`.
 
 ### v.2.9.3 · Antigravity · 2026-12-21
 - **T-006 · WebP sin recodificar y exportación ZIP con memoria acotada** (`js/images.js`, `js/main.js`, `index.html`, `package.json`): ambos puntos heredados de `v.2.0` seguían vigentes en `v.2.9.2`. Ahora: (a) `ImageStore.put()` conserva el `rawBlob` sin recodificar en `med` cuando la fuente ya es WebP y no supera `medPx` [y también en `thumb` si no supera `THUMB_PX`]; (b) los registros nuevos e importados guardan `crc: { thumb, med, orig }` y `buildStoreZip()` acepta `{ name, blob, crc, size }` para componer el ZIP con referencias `Blob` sin materializar todas las imágenes a la vez en el heap JS [con respaldo automático para registros antiguos sin `crc` y compatibilidad total con `ImageStore.buildZip(entries)`].

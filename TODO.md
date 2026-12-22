@@ -26,16 +26,6 @@
 
   * **Riesgos o dependencias:** dependencias implícitas entre funciones globales; es el cambio con más riesgo de regresión; `T-002` ya está hecha, así que ejecutar `node tools/check.js` antes y después de cada paso.
 
-* [ ] **T-003 · Perfiles: una sola fuente de verdad**
-
-  * **Descripción:** los datos viven en `profiles/<id>/data/*.json` y en un `bundle.js` espejo autogenerado; en `file://` se lee el bundle, así que editar un JSON a mano no tiene efecto hasta regenerarlo, y la sincronización a disco usa File System Access API, que solo existe en Chromium/Edge/Electron.
-
-  * **Módulos afectados:** `js/profiles.js`, `js/media.js`, `profiles/`.
-
-  * **Criterios de aceptación:** (1) definir y documentar cuál es la fuente de verdad; (2) regenerar el bundle automáticamente o avisar en la interfaz si está desfasado respecto a los JSON; (3) ofrecer una alternativa en navegadores sin File System Access API (por ejemplo exportar/importar el perfil como `.zip`); (4) no romper perfiles existentes.
-
-  * **Riesgos o dependencias:** pérdida de datos si se sobrescribe en la dirección equivocada; confirmar antes de sobrescribir.
-
 ## Prioridad baja
 
 * [ ] **T-008 · Revisión de accesibilidad por teclado y ARIA en los módulos nuevos**
@@ -69,6 +59,14 @@
 *(Vacío — reservado para el usuario)*
 
 ## Hecho
+
+* [x] **T-003 · Perfiles: una sola fuente de verdad** — `2026-12-22 · v.2.9.4 · Antigravity`
+
+  * **Qué hace:** documenta `profile.json` + `data/*.json` [e `index.json`] como única fuente de verdad en disco y `bundle.js` [`index.js`] como espejos de solo lectura (`JSON → JS`). Añade `ProfileStore.checkBundleStatus()`, `ProfileStore.regenerateBundleFromDisk()` [con confirmación y sin tocar JSON ni IDB], badges/banner de desfase y alternativa explícita **Exportar perfil .zip / Importar .zip / .json** cuando no existe File System Access API. Añade `tools/sync-bundles.js` (`npm run check:bundles` / `npm run sync:bundles`) y sincroniza canónicamente `profiles/default/bundle.js`.
+
+  * **Probado:** con Node.js `v26.15.1`: `node tools/check.js` (`RESULTADO: todo correcto.`), `node tools/check-migracion.js` (`RESULTADO: migración verificada.`) y `node tools/sync-bundles.js` + `--check` (`RESULTADO: todos los espejos sincronizados.`).
+
+  * **No probado:** modal de Perfiles en navegador real (con y sin `showDirectoryPicker` en Firefox/Safari) y regeneración interactiva sobre carpeta vinculada real.
 
 * [x] **T-006 · Verificar y corregir dos puntos pendientes del sistema de imágenes (heredados de v2.0)** — `2026-12-21 · v.2.9.3 · Antigravity`
 
