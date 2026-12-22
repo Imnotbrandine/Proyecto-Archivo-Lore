@@ -429,7 +429,42 @@
     return crc32(new Uint8Array(await blob.arrayBuffer()));
   }
 
+  const ZIP_MAX_ENTRIES = 65000;
+  const ZIP_MAX_BYTES = 4000000000; // Margen seguro bajo el límite de 32 bits (~4,29 GB)
+  const ZIP_LIMIT_MSG = "El proyecto supera el límite del formato ZIP [65.000 archivos o 4 GB]. Prueba a exportar sin originales o en modo ligero.";
+
+  function makeZipLimitError() {
+    const err = new Error(ZIP_LIMIT_MSG);
+    err.code = "ZIP_LIMIT_EXCEEDED";
+    return err;
+  }
+
+  function estimateZipEntryBytes(nameBytesLen, payloadSize) {
+    // Cabecera local (30 + nombre) + datos + cabecera central (46 + nombre)
+    return 76 + (nameBytesLen * 2) + payloadSize;
+  }
+
+  function assertZipLimits(entries) {
+    if (!Array.isArray(entries)) return 0;
+    if (entries.length > ZIP_MAX_ENTRIES) {
+      throw makeZipLimitError();
+    }
+    const enc = new TextEncoder();
+    let total = 22; // End of Central Directory (EOCD)
+    for (const item of entries) {
+      const nameLen = enc.encode(String(item?.name || "")).length;
+      const isBlob = !item?.data && item?.blob instanceof Blob;
+      const size = Number.isFinite(item?.size) ? item.size : (isBlob ? item.blob.size : (item?.data?.length || 0));
+      total += estimateZipEntryBytes(nameLen, size);
+      if (total > ZIP_MAX_BYTES) {
+        throw makeZipLimitError();
+      }
+    }
+    return total;
+  }
+
   function buildStoreZip(entries) {
+    assertZipLimits(entries);
     const enc = new TextEncoder();
     const localParts = [];
     const centralParts = [];
@@ -879,6 +914,16 @@
       const enc = new TextEncoder();
       const zipEntries = [];
       const manifestImgs = [];
+      let estBytes = 22;
+      const pushZipEntry = entry => {
+        const nameLen = enc.encode(entry.name).length;
+        const size = Number.isFinite(entry.size) ? entry.size : (entry.data ? entry.data.length : (entry.blob ? entry.blob.size : 0));
+        estBytes += estimateZipEntryBytes(nameLen, size);
+        if (zipEntries.length + 1 > ZIP_MAX_ENTRIES || estBytes > ZIP_MAX_BYTES) {
+          throw makeZipLimitError();
+        }
+        zipEntries.push(entry);
+      };
 
       if (!light) {
         const usedIds = ImageStore.collectRefs(targetDB);
@@ -888,17 +933,17 @@
           manifestImgs.push({ id: rec.id, w: rec.w || 0, h: rec.h || 0, mime: rec.mime || "image/webp" });
           if (rec.thumb) {
             const crc = await getBlobCrc32(rec.thumb, rec.crc?.thumb);
-            zipEntries.push({ name: `imagenes/${id}.thumb.webp`, blob: rec.thumb, crc, size: rec.thumb.size });
+            pushZipEntry({ name: `imagenes/${id}.thumb.webp`, blob: rec.thumb, crc, size: rec.thumb.size });
           }
           if (rec.med) {
             const medExt = rec.med.type === "image/gif" ? "gif" : "webp";
             const crc = await getBlobCrc32(rec.med, rec.crc?.med);
-            zipEntries.push({ name: `imagenes/${id}.med.${medExt}`, blob: rec.med, crc, size: rec.med.size });
+            pushZipEntry({ name: `imagenes/${id}.med.${medExt}`, blob: rec.med, crc, size: rec.med.size });
           }
           if (rec.orig) {
             const origExt = extFromMime(rec.orig.type || rec.mime);
             const crc = await getBlobCrc32(rec.orig, rec.crc?.orig);
-            zipEntries.push({ name: `imagenes/${id}.orig.${origExt}`, blob: rec.orig, crc, size: rec.orig.size });
+            pushZipEntry({ name: `imagenes/${id}.orig.${origExt}`, blob: rec.orig, crc, size: rec.orig.size });
           }
         }
       }
@@ -907,7 +952,7 @@
       if (!light && typeof MediaStore !== "undefined") {
         const extra = await MediaStore.collectZipEntries(targetDB);
         extra.forEach(item => {
-          zipEntries.push({ name: item.name, data: item.data });
+          pushZipEntry({ name: item.name, data: item.data });
           manifestMedia.push({ path: item.name, kind: item.kind, id: item.id || "" });
         });
       }
@@ -918,9 +963,11 @@
         imagenes: manifestImgs,
         media: manifestMedia
       };
+      const datosBytes = enc.encode(JSON.stringify(targetDB, null, 2));
+      const manifestBytes = enc.encode(JSON.stringify(manifest, null, 2));
       zipEntries.unshift(
-        { name: "datos.json", data: enc.encode(JSON.stringify(targetDB, null, 2)) },
-        { name: "manifest.json", data: enc.encode(JSON.stringify(manifest, null, 2)) }
+        { name: "datos.json", data: datosBytes },
+        { name: "manifest.json", data: manifestBytes }
       );
       return buildStoreZip(zipEntries);
     },

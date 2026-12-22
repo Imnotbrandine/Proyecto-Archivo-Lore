@@ -1,4 +1,4 @@
-# Archivo — Wiki local de lore [v.2.9.5]
+# Archivo — Wiki local de lore [v.2.9.6]
 
 Aplicación 100 % local de worldbuilding de ciencia ficción [fichas modulares con enlaces `[[Nombre]]`, cronología interactiva, grafo, árbol de relaciones, mapas 2D/3D, perfiles, imágenes y multimedia, buscador global y exportación a PDF] sin servidor, sin frameworks ni dependencias externas.
 
@@ -17,6 +17,7 @@ Aplicación 100 % local de worldbuilding de ciencia ficción [fichas modulares c
 - **`node tools/check-migracion.js`** [tarea `T-007`]: reutiliza el entorno simulado de `tools/check.js` para normalizar y migrar `tools/fixtures/proyecto-v1.9.json`, verificando que no queda ninguna cadena `data:image/`, la deduplicación por hash y la conservación de datos.
 - **`node tools/sync-bundles.js`** [tarea `T-003`]: comprueba [`--check`] o regenera en una sola dirección [`JSON → JS`] los espejos `profiles/index.js` y `profiles/<id>/bundle.js` a partir de la fuente de verdad en JSON.
 - **`node tools/check-grafo.js`** [tarea `T-018`]: comprueba que `buildNetGraphModel()` incluye enlaces explícitos y menciones automáticas de los bloques de texto reutilizando `getEntryLinkSections()`.
+- **`node tools/check-zip-limites.js`** [tarea `T-019`]: comprueba que `buildStoreZip()` rechaza más de `65.000` entradas o `4.000.000.000` bytes sin reservar memoria real y mantiene válidos los ZIP normales.
 - **`AGENTS.md`:** reglas de trabajo para cualquier agente de IA [Gemini, ChatGPT/Codex, Claude, Cursor…]: orden de carga, mapa de módulos, privacidad, verificaciones y trabajo con varios agentes.
 - **`TODO.md`:** tareas futuras, en curso y hechas. Solo el usuario decide las prioridades.
 
@@ -31,6 +32,7 @@ Archivos de la raíz:
 - `tools/check-migracion.js`, `tools/fixtures/proyecto-v1.9.json`: test automático de migración de respaldos antiguos `v.1.9` con imágenes base64.
 - `tools/sync-bundles.js`: comprobador y regenerador unidireccional de espejos `index.js` y `bundle.js` desde los JSON de `profiles/`.
 - `tools/check-grafo.js`: comprobación automática de enlaces de bloques de texto en el grafo.
+- `tools/check-zip-limites.js`: comprobación automática de límites del formato ZIP (entradas y tamaño).
 - `main.js`, `preload.js`, `package.json`: empaquetado opcional de escritorio con Electron [ver *Aplicación de escritorio [Electron]*].
 - `profiles/`: `index.json` / `index.js` [índice de perfiles] y `profiles/<id>/` con `profile.json`, `data/*.json`, `bundle.js` y `media/`. Solo se versiona `profiles/default/`.
 - `media/`: carpeta heredada [legado], ignorada en Git salvo los `.gitkeep` de `images/`, `videos/`, `audio/` y `models/`. La ruta multimedia oficial es `profiles/<id>/media/`.
@@ -115,6 +117,9 @@ Sin vinculación a carpeta, IndexedDB v3 [`archivo-lore-v1-idb`: almacenes `stat
 ## Historial de cambios
 
 > Las entradas anteriores a `2026-12-20` no indican agente ni fecha [son históricas]. Las nuevas siguen el formato `### v.X.Y · agente · AAAA-MM-DD`; si solo cambian documentación o herramientas se añade la marca `[mantenimiento]` y no se sube `APP_VERSION`.
+
+### v.2.9.6 · Antigravity · 2026-12-22
+- **T-019 · Control de límites del formato ZIP en exportación** (`js/images.js`, `js/main.js`, `js/profiles.js`, `tools/check-zip-limites.js`, `index.html`, `package.json`, `README.md`): añadida validación `assertZipLimits()` en `buildStoreZip()` y control temprano en `exportZip()` (`65.000` archivos y `4.000.000.000` bytes incluyendo cabeceras locales, centrales y EOCD). Si se supera, aborta sin descargar nada y muestra el aviso en español en todos los flujos de exportación `.zip` (`ZIP_LIMIT_EXCEEDED`). Sin ZIP64 ni cambios de formato o IndexedDB.
 
 ### v.2.9.5 · Antigravity · 2026-12-22
 - **T-018 · Enlaces de bloques de texto incluidos en el grafo** (`js/graph.js`, `tools/check-grafo.js`, `js/main.js`, `index.html`, `package.json`, `README.md`): `buildNetGraphModel()` reutiliza ahora `getEntryLinkSections(e, idx, true)` con un único índice `idx`, incluyendo enlaces `[[Nombre]]` y menciones automáticas de los bloques `text` (título y contenido), manteniendo intactos `e.rels`, cronología, árbol y la deduplicación por par (`hasExplicit` / `hasAuto`). Perfil de muestra `profiles/default/`: sin cambios (3 nodos, 3 aristas).

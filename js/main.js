@@ -2,7 +2,7 @@
    10. ORQUESTACION, EVENTOS DE INTERFAZ, DRAG & DROP, EXPORT/IMPORT
        Y ARRANQUE DE LA APLICACION
    ===================================================================== */
-const APP_VERSION = "v.2.9.5";
+const APP_VERSION = "v.2.9.6";
 let editorTabs = [];
 let editorEditIds = new Set();
 let editorActiveId = null;
@@ -797,7 +797,7 @@ async function openExportModal() {
       showToast(`Perfil «${pid}» exportado con archivos segmentados`);
       bg.remove();
     } catch (e) {
-      showToast("No se pudo generar el .zip del perfil");
+      showToast(e?.code === "ZIP_LIMIT_EXCEEDED" ? e.message : "No se pudo generar el .zip del perfil");
     }
   };
 
@@ -809,7 +809,7 @@ async function openExportModal() {
       showToast("Proyecto .zip exportado");
       bg.remove();
     } catch (e) {
-      showToast("No se pudo generar el archivo .zip");
+      showToast(e?.code === "ZIP_LIMIT_EXCEEDED" ? e.message : "No se pudo generar el archivo .zip");
     }
   };
 

@@ -1176,7 +1176,7 @@
           downloadBlob(blob, `profile-${activeId}-${dateStr}.zip`);
           showToast(`Perfil «${activeId}» exportado con JSON segmentados`);
         } catch (e) {
-          showToast("Error exportando el paquete de perfil");
+          showToast(e?.code === "ZIP_LIMIT_EXCEEDED" ? e.message : "Error exportando el paquete de perfil");
         }
       });
       bg.querySelector("#pm-import-zip")?.addEventListener("click", () => {
@@ -1247,7 +1247,7 @@
             downloadBlob(blob, `profile-${pid}-${dateStr}.zip`);
             showToast(`Perfil «${pid}» exportado con JSON segmentados`);
           } catch (e) {
-            showToast("Error exportando el paquete de perfil");
+            showToast(e?.code === "ZIP_LIMIT_EXCEEDED" ? e.message : "Error exportando el paquete de perfil");
           }
         };
       });

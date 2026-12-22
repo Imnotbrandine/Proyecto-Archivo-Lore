@@ -28,14 +28,6 @@
 
 ## Prioridad baja
 
-* [ ] **T-019 · Control de límites del ZIP de exportación**
-
-  * **Descripción:** `buildStoreZip` (`js/images.js`) usa contadores de 16 bits para entradas y de 32 bits para tamaños/offsets sin ZIP64; por encima de 65.535 archivos o ~4 GB el ZIP saldría corrupto sin avisar.
-
-  * **Módulos afectados:** `js/images.js`, `js/main.js`, `js/profiles.js`, `tools/check-zip-limites.js`, `package.json`, `README.md`.
-
-  * **Criterios de aceptación:** comprobar límites seguros (`65.000` archivos / `4.000.000.000` bytes incluyendo cabeceras) antes de construir el ZIP; abortar sin descargar con aviso claro en español; mantener formato compatible; probar casos límite y ZIP normal.
-
 * [ ] **T-008 · Revisión de accesibilidad por teclado y ARIA en los módulos nuevos**
 
   * **Descripción:** auditar y mejorar la navegación por teclado y atributos ARIA en los módulos recientes.
@@ -67,6 +59,14 @@
 *(Vacío — reservado para el usuario)*
 
 ## Hecho
+
+* [x] **T-019 · Control de límites del ZIP de exportación** — `2026-12-22 · v.2.9.6 · Antigravity`
+
+  * **Qué hace:** añade `assertZipLimits()` en `buildStoreZip()` y validación incremental en `exportZip()` (`js/images.js`) con margen seguro de `65.000` archivos y `4.000.000.000` bytes (incluyendo cabeceras). Lanza `ZIP_LIMIT_EXCEEDED` con mensaje claro en español y lo muestran los cuatro puntos de exportación `.zip` en `js/main.js` y `js/profiles.js` sin descargar nada. Añade `tools/check-zip-limites.js` (`npm run check:zip-limites`).
+
+  * **Probado:** con Node.js `v26.15.1`: `check-zip-limites.js` (65.001 entradas rechazadas, 4,1 GB simulados sin reservar memoria rechazados y ZIP normal válido/legible con `peekZip`), `check.js`, `check-migracion.js`, `sync-bundles.js --check` y `check-grafo.js`.
+
+  * **No probado:** exportación real con proyectos >65.000 archivos o >4 GB ni aviso visual en navegador/Electron.
 
 * [x] **T-018 · El grafo no incluye los enlaces de los bloques de texto** — `2026-12-22 · v.2.9.5 · Antigravity`
 
