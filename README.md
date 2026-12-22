@@ -1,4 +1,4 @@
-# Archivo — Wiki local de lore [v.2.9.4]
+# Archivo — Wiki local de lore [v.2.9.5]
 
 Aplicación 100 % local de worldbuilding de ciencia ficción [fichas modulares con enlaces `[[Nombre]]`, cronología interactiva, grafo, árbol de relaciones, mapas 2D/3D, perfiles, imágenes y multimedia, buscador global y exportación a PDF] sin servidor, sin frameworks ni dependencias externas.
 
@@ -16,6 +16,7 @@ Aplicación 100 % local de worldbuilding de ciencia ficción [fichas modulares c
 - **`node tools/check.js`** [Node 16 o superior, sin dependencias]: comprueba `index.html`, la sintaxis de `js/*.js`, las declaraciones globales duplicadas, que no queda ningún `prompt()` y que los scripts cargan en orden con un DOM simulado. `--deps` mide qué scripts necesita cada módulo al cargar. No prueba WebGL, interfaz ni rendimiento.
 - **`node tools/check-migracion.js`** [tarea `T-007`]: reutiliza el entorno simulado de `tools/check.js` para normalizar y migrar `tools/fixtures/proyecto-v1.9.json`, verificando que no queda ninguna cadena `data:image/`, la deduplicación por hash y la conservación de datos.
 - **`node tools/sync-bundles.js`** [tarea `T-003`]: comprueba [`--check`] o regenera en una sola dirección [`JSON → JS`] los espejos `profiles/index.js` y `profiles/<id>/bundle.js` a partir de la fuente de verdad en JSON.
+- **`node tools/check-grafo.js`** [tarea `T-018`]: comprueba que `buildNetGraphModel()` incluye enlaces explícitos y menciones automáticas de los bloques de texto reutilizando `getEntryLinkSections()`.
 - **`AGENTS.md`:** reglas de trabajo para cualquier agente de IA [Gemini, ChatGPT/Codex, Claude, Cursor…]: orden de carga, mapa de módulos, privacidad, verificaciones y trabajo con varios agentes.
 - **`TODO.md`:** tareas futuras, en curso y hechas. Solo el usuario decide las prioridades.
 
@@ -29,6 +30,7 @@ Archivos de la raíz:
 - `tools/check.js`: verificación automática [ver arriba].
 - `tools/check-migracion.js`, `tools/fixtures/proyecto-v1.9.json`: test automático de migración de respaldos antiguos `v.1.9` con imágenes base64.
 - `tools/sync-bundles.js`: comprobador y regenerador unidireccional de espejos `index.js` y `bundle.js` desde los JSON de `profiles/`.
+- `tools/check-grafo.js`: comprobación automática de enlaces de bloques de texto en el grafo.
 - `main.js`, `preload.js`, `package.json`: empaquetado opcional de escritorio con Electron [ver *Aplicación de escritorio [Electron]*].
 - `profiles/`: `index.json` / `index.js` [índice de perfiles] y `profiles/<id>/` con `profile.json`, `data/*.json`, `bundle.js` y `media/`. Solo se versiona `profiles/default/`.
 - `media/`: carpeta heredada [legado], ignorada en Git salvo los `.gitkeep` de `images/`, `videos/`, `audio/` y `models/`. La ruta multimedia oficial es `profiles/<id>/media/`.
@@ -113,6 +115,9 @@ Sin vinculación a carpeta, IndexedDB v3 [`archivo-lore-v1-idb`: almacenes `stat
 ## Historial de cambios
 
 > Las entradas anteriores a `2026-12-20` no indican agente ni fecha [son históricas]. Las nuevas siguen el formato `### v.X.Y · agente · AAAA-MM-DD`; si solo cambian documentación o herramientas se añade la marca `[mantenimiento]` y no se sube `APP_VERSION`.
+
+### v.2.9.5 · Antigravity · 2026-12-22
+- **T-018 · Enlaces de bloques de texto incluidos en el grafo** (`js/graph.js`, `tools/check-grafo.js`, `js/main.js`, `index.html`, `package.json`, `README.md`): `buildNetGraphModel()` reutiliza ahora `getEntryLinkSections(e, idx, true)` con un único índice `idx`, incluyendo enlaces `[[Nombre]]` y menciones automáticas de los bloques `text` (título y contenido), manteniendo intactos `e.rels`, cronología, árbol y la deduplicación por par (`hasExplicit` / `hasAuto`). Perfil de muestra `profiles/default/`: sin cambios (3 nodos, 3 aristas).
 
 ### v.2.9.4 · Antigravity · 2026-12-22
 - **T-003 · Perfiles: fuente única de verdad y detección de espejos desfasados** (`js/profiles.js`, `tools/sync-bundles.js`, `profiles/default/bundle.js`, `js/main.js`, `index.html`, `package.json`, `README.md`, `AGENTS.md`):

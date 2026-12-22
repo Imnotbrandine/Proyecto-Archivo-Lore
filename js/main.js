@@ -2,7 +2,7 @@
    10. ORQUESTACION, EVENTOS DE INTERFAZ, DRAG & DROP, EXPORT/IMPORT
        Y ARRANQUE DE LA APLICACION
    ===================================================================== */
-const APP_VERSION = "v.2.9.4";
+const APP_VERSION = "v.2.9.5";
 let editorTabs = [];
 let editorEditIds = new Set();
 let editorActiveId = null;

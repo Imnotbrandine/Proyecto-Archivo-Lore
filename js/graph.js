@@ -174,18 +174,19 @@ function buildNetGraphModel() {
     return o;
   };
 
-  /* 1 y 2. Enlaces [[Nombre]] y menciones automaticas */
+  /* 1 y 2. Enlaces [[Nombre]] y menciones automaticas [descripcion y bloques de texto] */
   db.entries.forEach(e => {
-    if (!e.body) return;
-    const tokens = tokenizeBody(e.body, e.id, idx, true);
-    tokens.forEach(tok => {
-      if (tok.kind === "explicit") {
-        const o = getPair(e, tok.target);
-        if (o) o.hasExplicit = true;
-      } else if (tok.kind === "auto") {
-        const o = getPair(e, tok.target);
-        if (o) o.hasAuto = true;
-      }
+    const sections = getEntryLinkSections(e, idx, true);
+    sections.forEach(section => {
+      section.tokens.forEach(tok => {
+        if (tok.kind === "explicit") {
+          const o = getPair(e, tok.target);
+          if (o) o.hasExplicit = true;
+        } else if (tok.kind === "auto") {
+          const o = getPair(e, tok.target);
+          if (o) o.hasAuto = true;
+        }
+      });
     });
   });
 

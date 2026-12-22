@@ -28,6 +28,14 @@
 
 ## Prioridad baja
 
+* [ ] **T-019 · Control de límites del ZIP de exportación**
+
+  * **Descripción:** `buildStoreZip` (`js/images.js`) usa contadores de 16 bits para entradas y de 32 bits para tamaños/offsets sin ZIP64; por encima de 65.535 archivos o ~4 GB el ZIP saldría corrupto sin avisar.
+
+  * **Módulos afectados:** `js/images.js`, `js/main.js`, `js/profiles.js`, `tools/check-zip-limites.js`, `package.json`, `README.md`.
+
+  * **Criterios de aceptación:** comprobar límites seguros (`65.000` archivos / `4.000.000.000` bytes incluyendo cabeceras) antes de construir el ZIP; abortar sin descargar con aviso claro en español; mantener formato compatible; probar casos límite y ZIP normal.
+
 * [ ] **T-008 · Revisión de accesibilidad por teclado y ARIA en los módulos nuevos**
 
   * **Descripción:** auditar y mejorar la navegación por teclado y atributos ARIA en los módulos recientes.
@@ -59,6 +67,14 @@
 *(Vacío — reservado para el usuario)*
 
 ## Hecho
+
+* [x] **T-018 · El grafo no incluye los enlaces de los bloques de texto** — `2026-12-22 · v.2.9.5 · Antigravity`
+
+  * **Qué hace:** en `buildNetGraphModel()` (`js/graph.js:177-191`), reemplaza `tokenizeBody(e.body, e.id, idx, true)` por `getEntryLinkSections(e, idx, true)` reutilizando el índice `idx` ya construido en la línea 151. Mantiene intactos `e.rels`, cronología, árbol, deduplicación por par y flags `hasExplicit` / `hasAuto`. Añade `tools/check-grafo.js` (`npm run check:grafo`).
+
+  * **Probado:** con Node.js `v26.15.1`: `check-grafo.js` fallaba en 3/4 casos antes del cambio y pasó todos tras el cambio (bloque `text` explícito, ficha aislada, dedup `body`+bloque y mención automática en título). Perfil `profiles/default/`: 3 nodos, 3 aristas antes y después. También pasan `check.js`, `check-migracion.js` y `sync-bundles.js --check`.
+
+  * **No probado:** renderizado visual del grafo en navegador/Electron real.
 
 * [x] **T-003 · Perfiles: una sola fuente de verdad** — `2026-12-22 · v.2.9.4 · Antigravity`
 
